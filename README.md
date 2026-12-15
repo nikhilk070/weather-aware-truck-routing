@@ -1,5 +1,7 @@
 # Weather-Aware Truck Routing
 
+[![CI](https://github.com/nikhilk070/weather-aware-truck-routing/actions/workflows/ci.yml/badge.svg)](https://github.com/nikhilk070/weather-aware-truck-routing/actions/workflows/ci.yml)
+
 Choose the safest truck route by weighing **weather risk**, **load weight**, and
 **travel time**. The driver enters an origin, destination, departure time, and
 load; the app generates alternative routes, samples the forecast at checkpoints
@@ -32,7 +34,7 @@ forecast slider.
 ## Highlights
 
 - **Correct, fully‑tested risk engine.** Every threshold and load rule from the
-  brief is encoded in a pure, framework‑free module with 58 unit tests pinning
+  brief is encoded in a pure, framework‑free module with 65 unit tests pinning
   the boundaries.
 - **Timed weather sampling.** Weather at each checkpoint is read for the truck's
   *estimated arrival hour*, not "now".
@@ -43,6 +45,24 @@ forecast slider.
   is pure client‑side indexing — no refetch per hour.
 - **Zero API keys.** Routing, geocoding, and weather all use key‑free public
   providers, so the app runs and deploys with no secrets to manage.
+
+### Beyond the brief
+
+These were added on top of the required scope (the brief says "correctness over
+extra features", so the core above is complete and tested first):
+
+- **Go/no‑go verdict** — a single Clear / Caution / Avoid / Do Not Travel call
+  for the recommended route.
+- **Departure‑time optimizer** — scans the next 24 h and tells the driver the
+  safest time to leave; click any hour to re‑plan at that departure. One wide
+  weather fetch powers the whole scan, scored in memory.
+- **Risk‑vs‑distance timeline** — a per‑route chart of where the risk rises.
+- **Place autocomplete** + **use my location** (reverse geocoding).
+- **Shareable trip URLs** (bookmark/auto‑plan) and **recent trips**.
+- **Dark mode** and **unit toggles** (mi/km, °F/°C, lb/kg), both persisted.
+- **Printable/PDF trip sheet** for the cab.
+- **Production‑ready:** GitHub Actions CI, Docker + docker‑compose, and
+  interactive **OpenAPI/Swagger docs** at `/api/docs/`.
 
 ## Architecture
 
@@ -125,6 +145,15 @@ travelled along the route, then the forecast hour nearest that ETA is used.
 
 ## Running locally
 
+### Option A · Docker (one command)
+
+```bash
+docker compose up --build
+# Frontend → http://localhost:8080   |   API → http://localhost:8000
+```
+
+### Option B · Native
+
 **Prerequisites:** Python 3.11–3.13 and Node 18+. Internet access (the app calls
 public weather/routing services).
 
@@ -166,7 +195,7 @@ and recommendation — is covered by unit tests:
 
 ```bash
 cd backend
-pytest -q           # 58 tests
+pytest -q           # 65 tests
 ```
 
 Front‑end type safety is enforced on every build (`tsc --noEmit`); run it alone
@@ -236,8 +265,26 @@ with `npm run lint` in `frontend/`.
 }
 ```
 
+The response also includes, for the recommended route, a `departure_optimizer`
+(`{ base_departure, best_offset_hours, options: [{ offset_hours, departure,
+severe_miles, high_miles, average_risk, verdict, … }] }`), and each route
+summary carries a `verdict` (`Clear` / `Caution` / `Avoid` / `Do Not Travel`).
+
 Errors: `400` for invalid input, `502` (`upstream_unavailable`) if a provider
 fails.
+
+### `GET /api/geocode/?q=<text>`
+
+Place autocomplete suggestions → `{ "results": [{ "label", "lat", "lng" }] }`.
+Fails soft to an empty list (autocomplete is non‑critical).
+
+### `GET /api/reverse/?lat=<n>&lng=<n>`
+
+Reverse‑geocode coordinates to a place (for "use my location").
+
+### `GET /api/docs/`
+
+Interactive Swagger UI (OpenAPI schema at `/api/schema/`).
 
 ### `GET /api/health/`
 
@@ -276,6 +323,7 @@ tiers on the free plan:
 │   │   │   ├── risk.py        #   condition tables + load rules
 │   │   │   ├── geo.py         #   haversine + checkpoint sampling
 │   │   │   ├── planner.py     #   ETA, summaries, recommendation
+│   │   │   ├── optimizer.py   #   best departure-time scan (pure, tested)
 │   │   │   └── models.py      #   immutable value objects
 │   │   ├── services/          # third‑party adapters (impure)
 │   │   │   ├── geocoding.py   #   Nominatim
@@ -285,7 +333,7 @@ tiers on the free plan:
 │   │   │   └── planner_service.py  # orchestration
 │   │   ├── serializers.py     # request validation + response shaping
 │   │   ├── views.py           # /api/plan/, /api/health/
-│   │   └── tests/             # 58 unit tests
+│   │   └── tests/             # 65 unit tests
 │   ├── truckrouting/          # Django project (settings, urls, wsgi)
 │   └── requirements.txt
 ├── frontend/
@@ -294,6 +342,8 @@ tiers on the free plan:
 │       ├── lib/               # risk colors, geometry coloring
 │       ├── api.ts  types.ts   # typed API client + wire types
 │       └── App.tsx
+├── .github/workflows/ci.yml   # backend tests + frontend build on every push
+├── docker-compose.yml         # full stack: docker compose up --build
 ├── render.yaml                # one‑click deploy (both tiers)
 └── README.md
 ```
