@@ -8,11 +8,13 @@ import pytest
 
 from routing.domain.risk import (
     RiskLevel,
+    Verdict,
     assess_checkpoint,
     classify_rain,
     classify_snow,
     classify_wind,
     apply_load_rules,
+    verdict_for,
 )
 
 L, M, H, S, N = (
@@ -116,3 +118,20 @@ class TestCombinedCheckpoint:
         r = assess_checkpoint(wind_mph=40, rain_in_per_hr=0.4, snow_in_per_hr=0.0, load_lb=0)
         assert r.level == H
         assert r.breakdown.driver == "wind"
+
+
+class TestVerdict:
+    def test_clear_when_no_elevated_miles(self):
+        assert verdict_for(no_travel_miles=0, severe_miles=0, high_miles=0) == Verdict.CLEAR
+
+    def test_caution_on_any_high_miles(self):
+        assert verdict_for(no_travel_miles=0, severe_miles=0, high_miles=5) == Verdict.CAUTION
+
+    def test_avoid_on_any_severe_miles(self):
+        assert verdict_for(no_travel_miles=0, severe_miles=1, high_miles=50) == Verdict.AVOID
+
+    def test_do_not_travel_dominates(self):
+        assert (
+            verdict_for(no_travel_miles=0.5, severe_miles=99, high_miles=99)
+            == Verdict.DO_NOT_TRAVEL
+        )

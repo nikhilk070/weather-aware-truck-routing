@@ -19,7 +19,7 @@ the load adjustment has been applied.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import IntEnum
+from enum import Enum, IntEnum
 
 
 class RiskLevel(IntEnum):
@@ -48,6 +48,31 @@ _LABELS: dict["RiskLevel", str] = {
     RiskLevel.SEVERE: "Severe",
     RiskLevel.NO_TRAVEL: "No Travel",
 }
+
+
+class Verdict(str, Enum):
+    """A driver-facing go/no-go summary for a whole route.
+
+    Derived purely from the route's mileage at each risk level, so the UI can
+    show a single, unambiguous call to action ("Clear", "Caution", "Avoid",
+    "Do Not Travel") without the driver having to interpret the numbers.
+    """
+
+    CLEAR = "Clear"
+    CAUTION = "Caution"
+    AVOID = "Avoid"
+    DO_NOT_TRAVEL = "Do Not Travel"
+
+
+def verdict_for(*, no_travel_miles: float, severe_miles: float, high_miles: float) -> Verdict:
+    """Collapse a route's risk mileage into a single go/no-go verdict."""
+    if no_travel_miles > 0:
+        return Verdict.DO_NOT_TRAVEL
+    if severe_miles > 0:
+        return Verdict.AVOID
+    if high_miles > 0:
+        return Verdict.CAUTION
+    return Verdict.CLEAR
 
 
 # --- Load-rule thresholds (pounds) -----------------------------------------

@@ -54,3 +54,46 @@ def geocode(query: str) -> Place:
 
     _cache.set(q.lower(), place)
     return place
+
+
+def suggest(query: str, *, limit: int = 5) -> list[Place]:
+    """Return up to ``limit`` autocomplete suggestions for a partial query.
+
+    Returns an empty list (rather than raising) for very short or empty input,
+    so the UI can call it on every keystroke without special-casing.
+    """
+    q = query.strip()
+    if len(q) < 3:
+        return []
+
+    data = get_json(
+        settings.GEOCODE_URL,
+        params={"q": q, "format": "jsonv2", "limit": limit, "addressdetails": 0},
+    )
+    if not isinstance(data, list):
+        return []
+
+    suggestions: list[Place] = []
+    for item in data:
+        try:
+            suggestions.append(
+                Place(
+                    query=query,
+                    label=item.get("display_name", query),
+                    location=LatLng(lat=float(item["lat"]), lng=float(item["lon"])),
+                )
+            )
+        except (KeyError, TypeError, ValueError):
+            continue
+    return suggestions
+
+
+def reverse(lat: float, lng: float) -> Place:
+    """Resolve coordinates to a human-readable place (for 'use my location')."""
+    data = get_json(
+        settings.GEOCODE_REVERSE_URL,
+        params={"lat": lat, "lon": lng, "format": "jsonv2"},
+    )
+    if not isinstance(data, dict) or "display_name" not in data:
+        raise UpstreamError("could not resolve those coordinates to a place")
+    return Place(query=f"{lat},{lng}", label=data["display_name"], location=LatLng(lat, lng))

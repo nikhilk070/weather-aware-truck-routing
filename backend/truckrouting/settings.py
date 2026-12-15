@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "corsheaders",
     "rest_framework",
+    "drf_spectacular",
     "routing",
 ]
 
@@ -81,6 +82,14 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.AnonRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {"anon": os.getenv("API_RATE_LIMIT", "60/min")},
     "EXCEPTION_HANDLER": "rest_framework.views.exception_handler",
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Weather-Aware Truck Routing API",
+    "DESCRIPTION": "Plan truck routes scored by weather risk, load weight, and travel time.",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
 }
 
 # --- CORS -------------------------------------------------------------------
@@ -92,6 +101,9 @@ CORS_ALLOW_ALL_ORIGINS = _bool("CORS_ALLOW_ALL_ORIGINS", False)
 
 # --- Third-party providers (all key-free by default) ------------------------
 GEOCODE_URL = os.getenv("GEOCODE_URL", "https://nominatim.openstreetmap.org/search")
+GEOCODE_REVERSE_URL = os.getenv(
+    "GEOCODE_REVERSE_URL", "https://nominatim.openstreetmap.org/reverse"
+)
 OSRM_URL = os.getenv("OSRM_URL", "https://router.project-osrm.org")
 WEATHER_URL = os.getenv("WEATHER_URL", "https://api.open-meteo.com/v1/forecast")
 HEATMAP_MAX_CELLS = int(os.getenv("HEATMAP_MAX_CELLS", "120"))

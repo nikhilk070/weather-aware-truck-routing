@@ -122,6 +122,33 @@ def fetch_checkpoint_weather(points: list[LatLng], etas: list[datetime]) -> list
     return samples
 
 
+def build_weather_sampler(points: list[LatLng], start: datetime, end: datetime):
+    """Fetch an hourly series per point once and return a reusable sampler.
+
+    The returned callable ``(checkpoint_index, eta) -> WeatherSample`` is what
+    the departure optimizer needs: it can score many candidate departure times
+    without any further network calls, because the whole window is in memory.
+    """
+    series = _fetch_hourly(points, start, end)
+
+    def sampler(index: int, eta: datetime) -> WeatherSample:
+        s = series[index]
+        i = _nearest_index(s["time"], eta)
+        if i is None:
+            return WeatherSample(time=eta, wind_mph=0.0, rain_in_per_hr=0.0,
+                                 snow_in_per_hr=0.0, temperature_f=None, available=False)
+        return WeatherSample(
+            time=s["time"][i],
+            wind_mph=s["wind"][i] if i < len(s["wind"]) else 0.0,
+            rain_in_per_hr=s["rain"][i] if i < len(s["rain"]) else 0.0,
+            snow_in_per_hr=s["snow"][i] if i < len(s["snow"]) else 0.0,
+            temperature_f=s["temp"][i] if i < len(s["temp"]) else None,
+            available=True,
+        )
+
+    return sampler
+
+
 def fetch_corridor_heatmap(points: list[LatLng], base_time: datetime,
                            horizon_hours: int = 48) -> Heatmap:
     """Build a 0..``horizon_hours`` weather cube over the corridor.

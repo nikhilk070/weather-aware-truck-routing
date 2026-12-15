@@ -6,7 +6,9 @@ from rest_framework import serializers
 
 from .domain.models import (
     CheckpointResult,
+    DepartureOptimizer,
     Heatmap,
+    Place,
     Plan,
     Route,
     RouteSummary,
@@ -82,6 +84,7 @@ def _summary_dict(s: RouteSummary) -> dict:
         "low_miles": round(s.low_miles, 1),
         "average_risk": round(s.average_risk, 3),
         "worst_risk": s.worst_risk.label,
+        "verdict": s.verdict.value,
     }
 
 
@@ -116,6 +119,39 @@ def _heatmap_dict(h: Heatmap) -> dict:
     }
 
 
+def _place_dict(place: Place) -> dict:
+    return {
+        "query": place.query,
+        "label": place.label,
+        "lat": round(place.location.lat, 6),
+        "lng": round(place.location.lng, 6),
+    }
+
+
+def serialize_suggestions(places: list[Place]) -> dict:
+    return {"results": [_place_dict(p) for p in places]}
+
+
+def _optimizer_dict(opt: DepartureOptimizer) -> dict:
+    return {
+        "base_departure": opt.base_departure.isoformat(),
+        "best_offset_hours": opt.best_offset_hours,
+        "options": [
+            {
+                "offset_hours": o.offset_hours,
+                "departure": o.departure.isoformat(),
+                "no_travel_miles": round(o.summary.no_travel_miles, 1),
+                "severe_miles": round(o.summary.severe_miles, 1),
+                "high_miles": round(o.summary.high_miles, 1),
+                "average_risk": round(o.summary.average_risk, 3),
+                "worst_risk": o.summary.worst_risk.label,
+                "verdict": o.summary.verdict.value,
+            }
+            for o in opt.options
+        ],
+    }
+
+
 def serialize_plan(plan: Plan) -> dict:
     """Map a :class:`Plan` to a JSON-ready dict (the API response body)."""
     return {
@@ -137,4 +173,7 @@ def serialize_plan(plan: Plan) -> dict:
         "recommended_index": plan.recommended_index,
         "routes": [_route_dict(r, plan.recommended_index) for r in plan.routes],
         "heatmap": _heatmap_dict(plan.heatmap),
+        "departure_optimizer": (
+            _optimizer_dict(plan.departure_optimizer) if plan.departure_optimizer else None
+        ),
     }

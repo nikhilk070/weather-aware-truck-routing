@@ -9,16 +9,18 @@ deduplicated heatmap grid).
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.conf import settings
 
-from ..domain.geo import LatLng, sample_checkpoints
-from ..domain.models import Heatmap, Place, Plan, Route
+from ..domain.geo import Checkpoint, LatLng, sample_checkpoints
+from ..domain.models import DepartureOptimizer, Heatmap, Place, Plan, Route
+from ..domain.optimizer import optimize_departure
 from ..domain.planner import build_route, eta_for, recommend
 from . import geocoding, routing, weather
 
 ALLOWED_INTERVALS = (10.0, 25.0, 50.0)
+DEPARTURE_WINDOW_HOURS = 24  # how far ahead the "best time to leave" scan looks
 
 
 def _coarsen(points: list[LatLng], seen: set[tuple[int, int]],
@@ -100,6 +102,8 @@ def create_plan(
 
     recommended_index = recommend(routes)
 
+    optimizer = _optimize_departure(routes[recommended_index], departure, load_lb)
+
     corridor = _build_corridor(routes, settings.HEATMAP_MAX_CELLS)
     heatmap: Heatmap = weather.fetch_corridor_heatmap(corridor, departure, heatmap_hours)
 
@@ -112,4 +116,38 @@ def create_plan(
         routes=routes,
         recommended_index=recommended_index,
         heatmap=heatmap,
+        departure_optimizer=optimizer,
+    )
+
+
+def _optimize_departure(route: Route, departure: datetime, load_lb: float) -> DepartureOptimizer:
+    """Scan the next `DEPARTURE_WINDOW_HOURS` for the safest time to leave.
+
+    One wide weather fetch covers the whole scan window for the recommended
+    route's checkpoints, so every candidate departure is scored from memory.
+    """
+    # Re-derive plain geometry checkpoints from the scored route's checkpoints.
+    checkpoints = [
+        Checkpoint(
+            location=cp.location,
+            cumulative_miles=cp.cumulative_miles,
+            segment_miles=cp.segment_miles,
+        )
+        for cp in route.checkpoints
+    ]
+    points = [cp.location for cp in checkpoints]
+    window_end = departure + timedelta(
+        hours=DEPARTURE_WINDOW_HOURS, seconds=route.duration_seconds
+    )
+    sampler = weather.build_weather_sampler(
+        points, departure - timedelta(hours=1), window_end + timedelta(hours=1)
+    )
+    return optimize_departure(
+        checkpoints=checkpoints,
+        sampler=sampler,
+        base_departure=departure,
+        distance_miles=route.distance_miles,
+        duration_seconds=route.duration_seconds,
+        load_lb=load_lb,
+        offsets_hours=list(range(0, DEPARTURE_WINDOW_HOURS + 1)),
     )

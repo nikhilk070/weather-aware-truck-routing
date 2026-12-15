@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from .geo import LatLng
-from .risk import ConditionBreakdown, RiskLevel
+from .risk import ConditionBreakdown, RiskLevel, Verdict, verdict_for
 
 
 @dataclass(frozen=True)
@@ -59,6 +59,14 @@ class RouteSummary:
     low_miles: float
     average_risk: float  # mileage-weighted mean of RiskLevel values
     worst_risk: RiskLevel
+
+    @property
+    def verdict(self) -> Verdict:
+        return verdict_for(
+            no_travel_miles=self.no_travel_miles,
+            severe_miles=self.severe_miles,
+            high_miles=self.high_miles,
+        )
 
     @property
     def ranking_key(self) -> tuple[float, float, float, float, float]:
@@ -112,6 +120,24 @@ class Heatmap:
 
 
 @dataclass(frozen=True)
+class DepartureOption:
+    """A candidate departure time and how risky the trip would be if taken then."""
+
+    offset_hours: int
+    departure: datetime
+    summary: RouteSummary
+
+
+@dataclass(frozen=True)
+class DepartureOptimizer:
+    """Result of scanning a window of departure times for the safest one."""
+
+    base_departure: datetime
+    best_offset_hours: int
+    options: list[DepartureOption]
+
+
+@dataclass(frozen=True)
 class Plan:
     origin: Place
     destination: Place
@@ -121,3 +147,4 @@ class Plan:
     routes: list[Route]
     recommended_index: int
     heatmap: Heatmap
+    departure_optimizer: DepartureOptimizer | None = None
