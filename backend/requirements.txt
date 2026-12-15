@@ -1,0 +1,10 @@
+Django>=5.0,<5.3
+djangorestframework>=3.15,<3.17
+django-cors-headers>=4.3,<5
+requests>=2.31,<3
+python-dotenv>=1.0,<2
+whitenoise>=6.6,<7
+gunicorn>=21.2,<24
+# --- dev/test only ---
+pytest>=8.0,<9
+pytest-django>=4.8,<5
