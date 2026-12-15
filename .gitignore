@@ -1,27 +1,88 @@
-# --- Python / Django ---
-backend/.venv/
-__pycache__/
-*.py[cod]
-backend/db.sqlite3
-backend/staticfiles/
+# =====================================================================
+# Secrets & local environment  (NEVER commit real env files)
+# =====================================================================
 .env
-*.log
-
-# --- Node / Vite ---
-frontend/node_modules/
-frontend/dist/
+.env.*
+*.env
+# ...but keep the committed templates:
+!.env.example
+!*.env.example
+backend/.env
 frontend/.env
 frontend/.env.local
 
-# --- Editors / OS ---
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
+# =====================================================================
+# Python / Django
+# =====================================================================
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+develop-eggs/
+.installed.cfg
+*.egg
+# Django local database & collected static
+db.sqlite3
+db.sqlite3-journal
+backend/db.sqlite3
+backend/staticfiles/
+# Python tooling
+.python-version
+.tox/
+.nox/
 
-# --- Test / tooling caches ---
+# =====================================================================
+# Node / Vite / React
+# =====================================================================
+node_modules/
+frontend/dist/
+dist/
+.vite/
+frontend/.vite/
+# npm / yarn / pnpm debug logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+
+# =====================================================================
+# Test / coverage / type-check caches
+# =====================================================================
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-coverage.xml
+.cache/
 htmlcov/
+coverage.xml
+.coverage
+.coverage.*
+coverage/
+*.lcov
+
+# =====================================================================
+# Logs & temp
+# =====================================================================
+*.log
+logs/
+*.tmp
+*.bak
+
+# =====================================================================
+# Editors / IDE / OS
+# =====================================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
