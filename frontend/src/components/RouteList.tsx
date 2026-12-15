@@ -1,5 +1,8 @@
+import { formatDuration } from "../lib/format";
+import { RISK_COLOR, RISK_ORDER, VERDICT_COLOR } from "../lib/risk";
+import { useUnits } from "../lib/units";
 import type { Plan, Route } from "../types";
-import { formatHours, RISK_COLOR, RISK_ORDER } from "../lib/risk";
+import { RiskTimeline } from "./RiskTimeline";
 
 interface Props {
   plan: Plan;
@@ -47,6 +50,7 @@ function Metric({ label, value, warn }: { label: string; value: string; warn?: b
 }
 
 export function RouteList({ plan, selectedRoute, onSelect }: Props) {
+  const units = useUnits();
   return (
     <section className="routes">
       <h2 className="routes__title">
@@ -56,51 +60,59 @@ export function RouteList({ plan, selectedRoute, onSelect }: Props) {
         const selected = route.index === selectedRoute;
         const s = route.summary;
         return (
-          <button
+          <div
             key={route.index}
             className={`routecard${selected ? " routecard--selected" : ""}${
               route.is_recommended ? " routecard--recommended" : ""
             }`}
-            onClick={() => onSelect(route.index)}
-            aria-pressed={selected}
           >
-            <div className="routecard__head">
-              <span className="routecard__label">{route.label}</span>
-              {route.is_recommended && (
-                <span className="badge badge--recommended">★ Recommended</span>
-              )}
-            </div>
+            <button
+              className="routecard__main"
+              onClick={() => onSelect(route.index)}
+              aria-pressed={selected}
+            >
+              <div className="routecard__head">
+                <span className="routecard__label">{route.label}</span>
+                <span className="routecard__badges">
+                  <span className="pill" style={{ background: VERDICT_COLOR[s.verdict] }}>
+                    {s.verdict}
+                  </span>
+                  {route.is_recommended && (
+                    <span className="badge badge--recommended">★ Recommended</span>
+                  )}
+                </span>
+              </div>
 
-            <div className="routecard__metrics">
-              <Metric label="Distance" value={`${s.total_miles.toFixed(0)} mi`} />
-              <Metric label="Travel time" value={formatHours(s.travel_time_seconds)} />
-              <Metric
-                label="Severe mi"
-                value={s.severe_miles.toFixed(0)}
-                warn={s.severe_miles > 0}
-              />
-              <Metric
-                label="High mi"
-                value={s.high_miles.toFixed(0)}
-                warn={s.high_miles > 0}
-              />
-            </div>
+              <div className="routecard__metrics">
+                <Metric label="Distance" value={units.distanceStr(s.total_miles)} />
+                <Metric label="Travel time" value={formatDuration(s.travel_time_seconds)} />
+                <Metric
+                  label="Severe"
+                  value={units.distanceStr(s.severe_miles)}
+                  warn={s.severe_miles > 0}
+                />
+                <Metric label="High" value={units.distanceStr(s.high_miles)} warn={s.high_miles > 0} />
+              </div>
 
-            <RiskBar route={route} />
+              <RiskBar route={route} />
 
-            <div className="routecard__foot">
-              <span>Avg risk {s.average_risk.toFixed(2)}</span>
-              <span className="routecard__worst" style={{ color: RISK_COLOR[s.worst_risk] }}>
-                Worst: {s.worst_risk}
-              </span>
-            </div>
+              <div className="routecard__foot">
+                <span>Avg risk {s.average_risk.toFixed(2)}</span>
+                <span className="routecard__worst" style={{ color: RISK_COLOR[s.worst_risk] }}>
+                  Worst: {s.worst_risk}
+                </span>
+              </div>
+            </button>
+
+            {selected && <RiskTimeline route={route} />}
+
             {s.no_travel_miles > 0 && (
               <div className="routecard__notravel">
-                ⚠ {s.no_travel_miles.toFixed(0)} mi flagged <strong>No Travel</strong> for this
+                ⚠ {units.distanceStr(s.no_travel_miles)} flagged <strong>No Travel</strong> for this
                 load
               </div>
             )}
-          </button>
+          </div>
         );
       })}
 

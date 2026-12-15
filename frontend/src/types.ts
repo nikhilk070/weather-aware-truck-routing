@@ -5,6 +5,7 @@
  */
 
 export type RiskLabel = "Low" | "Moderate" | "High" | "Severe" | "No Travel";
+export type VerdictLabel = "Clear" | "Caution" | "Avoid" | "Do Not Travel";
 
 export interface PlanRequest {
   origin: string;
@@ -56,6 +57,24 @@ export interface RouteSummary {
   low_miles: number;
   average_risk: number;
   worst_risk: RiskLabel;
+  verdict: VerdictLabel;
+}
+
+export interface DepartureOption {
+  offset_hours: number;
+  departure: string;
+  no_travel_miles: number;
+  severe_miles: number;
+  high_miles: number;
+  average_risk: number;
+  worst_risk: RiskLabel;
+  verdict: VerdictLabel;
+}
+
+export interface DepartureOptimizer {
+  base_departure: string;
+  best_offset_hours: number;
+  options: DepartureOption[];
 }
 
 export interface Route {
@@ -99,4 +118,12 @@ export interface Plan {
   recommended_index: number;
   routes: Route[];
   heatmap: Heatmap;
+  departure_optimizer: DepartureOptimizer | null;
+}
+
+export interface Suggestion {
+  query: string;
+  label: string;
+  lat: number;
+  lng: number;
 }

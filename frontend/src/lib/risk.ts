@@ -1,4 +1,4 @@
-import type { RiskLabel } from "../types";
+import type { RiskLabel, VerdictLabel } from "../types";
 
 /**
  * Single source of truth for risk colours and ordering, shared by the map,
@@ -30,16 +30,17 @@ export function colorForScore(score: number): string {
   return RISK_COLOR[RISK_ORDER[idx]];
 }
 
-export function formatHours(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.round((seconds % 3600) / 60);
-  return m === 0 ? `${h}h` : `${h}h ${m}m`;
-}
+/** Driver-facing go/no-go verdict styling. */
+export const VERDICT_COLOR: Record<VerdictLabel, string> = {
+  Clear: "#2a9d8f",
+  Caution: "#e9c46a",
+  Avoid: "#e63946",
+  "Do Not Travel": "#7209b7",
+};
 
-export function formatClock(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
-    weekday: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
+export const VERDICT_ICON: Record<VerdictLabel, string> = {
+  Clear: "✓",
+  Caution: "!",
+  Avoid: "⚠",
+  "Do Not Travel": "⛔",
+};

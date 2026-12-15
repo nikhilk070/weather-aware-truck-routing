@@ -10,7 +10,9 @@ import {
   useMap,
 } from "react-leaflet";
 import { buildColoredSegments } from "../lib/geometry";
-import { formatClock, RISK_COLOR } from "../lib/risk";
+import { formatClock } from "../lib/format";
+import { RISK_COLOR } from "../lib/risk";
+import { useUnits } from "../lib/units";
 import type { Checkpoint, Plan } from "../types";
 import { HeatmapLayer } from "./HeatmapLayer";
 import type { HeatmapMetric } from "./HeatmapControls";
@@ -42,6 +44,7 @@ function FitBounds({ plan, selectedRoute }: { plan: Plan | null; selectedRoute: 
 
 function CheckpointPopup({ cp }: { cp: Checkpoint }) {
   const w = cp.weather;
+  const units = useUnits();
   return (
     <Popup>
       <div className="cp-popup">
@@ -51,14 +54,14 @@ function CheckpointPopup({ cp }: { cp: Checkpoint }) {
           </span>
           <span className="cp-popup__eta">{formatClock(cp.eta)}</span>
         </div>
-        <div className="cp-popup__miles">{cp.cumulative_miles.toFixed(0)} mi from origin</div>
+        <div className="cp-popup__miles">{units.distanceStr(cp.cumulative_miles)} from origin</div>
         {!w.available ? (
           <p className="cp-popup__nodata">Forecast unavailable for this time.</p>
         ) : (
           <ul className="cp-popup__wx">
             <li>
               <span>Wind</span>
-              <b>{w.wind_mph.toFixed(0)} mph</b>
+              <b>{units.speedStr(w.wind_mph)}</b>
             </li>
             <li>
               <span>Rain</span>
@@ -71,7 +74,7 @@ function CheckpointPopup({ cp }: { cp: Checkpoint }) {
             {w.temperature_f !== null && (
               <li>
                 <span>Temp</span>
-                <b>{w.temperature_f.toFixed(0)}°F</b>
+                <b>{units.tempStr(w.temperature_f)}</b>
               </li>
             )}
           </ul>
