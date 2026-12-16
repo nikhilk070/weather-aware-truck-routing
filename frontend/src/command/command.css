@@ -2176,3 +2176,15 @@
 .today.foldable .unfold:hover {
   color: #df5307;
 }
+/* The narrowest phones (320 px): keep the layers button on screen. */
+@container (width < 330px) {
+  .compact .tools .filters button {
+    padding-inline: 4px;
+    gap: 2px;
+    font-size: 10.5px;
+  }
+  .compact .map-stage .layers {
+    margin-left: 4px;
+    padding-inline: 8px !important;
+  }
+}

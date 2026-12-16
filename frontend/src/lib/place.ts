@@ -39,3 +39,8 @@ export function shortPlace(label: string): string {
     .find((p) => !/\d/.test(p));
   return region ? `${name}, ${region}` : name;
 }
+
+/** "Fort Worth, Tarrant County, Texas, United States" -> "Fort Worth". */
+export function cityName(label: string): string {
+  return shortPlace(label).split(",")[0].trim();
+}

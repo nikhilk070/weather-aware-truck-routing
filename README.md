@@ -71,10 +71,14 @@ extra features", so the core above is complete and tested first):
 - **Shareable trip URLs** (bookmark/auto‑plan) and **recent trips**.
 - **Printable/PDF trip sheet** for the cab.
 - **Wayline UI.** A Command dashboard (review/approve/undo flow, map filters,
-  zoom/pan, 22 s replay on **P**) plus the Route planner, verified
-  pixel‑for‑pixel against the design reference at 12 viewports from 1920×1080
-  to 360×800. The earlier dark mode and unit toggles were retired because the
-  design fixes one palette and US units (mi, lb, °F), matching the API.
+  zoom/pan, 22 s replay on **P**) plus the Route planner, built from the
+  Wayline design. Details appear when needed (hover a truck, open the fleet
+  summary, one decision card open at a time), and every floating panel uses
+  one iOS‑style glass material ([`glass.css`](frontend/src/glass.css)) that
+  falls back to solid white where blur is unsupported or reduced transparency
+  is requested. Checked in the browser at 15 sizes from 320×568 phones to
+  2560×1440, including landscape phones and a two‑column tablet layout. The
+  palette and US units (mi, lb, °F) are fixed, matching the API.
 - **Production‑ready:** GitHub Actions CI, Docker + docker‑compose, and
   interactive **OpenAPI/Swagger docs** at `/api/docs/`.
 
@@ -216,8 +220,10 @@ switch it to Google Maps Platform; each works on its own:
 - `.env` files are git‑ignored; never commit keys.
 - Restart `runserver` and `npm run dev` (or rebuild) after setting a key.
 - `GET /api/health/` reports which providers the backend is using (never the key).
-- If Google refuses a key, the map falls back to OpenStreetMap; routing or
-  place-search errors show a "service is not responding" message.
+- If Google refuses a key, nothing breaks: the map falls back to OpenStreetMap,
+  and a Google service that fails (for example the Routes API not enabled for
+  the key) is answered by OSRM or Nominatim instead and skipped for 5 minutes.
+  The backend log names the failing API, and `/api/health/` shows the stand-in.
 - Weather always comes from Open‑Meteo; Google has no hourly forecast
   equivalent in this setup.
 
@@ -260,7 +266,7 @@ the providers faked, so the suite runs offline:
 
 ```bash
 cd backend
-pytest -q           # 104 tests
+pytest -q           # 107 tests
 ```
 
 Front‑end type safety is enforced on every build (`tsc --noEmit`); run it alone
@@ -429,7 +435,7 @@ with root directory `backend` (Django) and one with `frontend` (Vite).
 │   │   │   └── planner_service.py  # orchestration
 │   │   ├── serializers.py     # request validation + response shaping
 │   │   ├── views.py           # /api/plan/, /api/health/
-│   │   └── tests/             # 100 tests (domain, adapters, Google, API, quotas)
+│   │   └── tests/             # 107 tests (domain, adapters, Google, API, quotas, deploy)
 │   ├── truckrouting/          # Django project (settings, urls, wsgi)
 │   └── requirements.txt
 ├── frontend/

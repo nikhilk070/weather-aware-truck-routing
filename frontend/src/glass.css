@@ -1,0 +1,186 @@
+/* Liquid glass: one material for the planner and Command screens.
+   Translucent white with a heavy blur and saturation, a bright rim of light
+   along the top edge and a soft sheen, over a faint ambient wash. Colours
+   come from the existing palette (white, the neutral greys, the orange
+   accent at low strength); layouts and type are unchanged. Loaded last. */
+:root {
+  --glass-blur: blur(26px) saturate(1.9);
+  --glass-sheen: linear-gradient(
+    168deg,
+    rgb(255 255 255 / 0.62) 0%,
+    rgb(255 255 255 / 0.16) 30%,
+    rgb(255 255 255 / 0) 58%
+  );
+  /* Rim light and depth: insets (no layout change) plus a soft drop. */
+  --glass-rim:
+    inset 0 1px 0.5px rgb(255 255 255 / 0.95),
+    inset 0 0 0 1px rgb(255 255 255 / 0.55),
+    inset 0 -1px 1px rgb(255 255 255 / 0.3);
+  --glass-drop: 0 1px 2px rgb(14 17 22 / 0.05),
+    0 16px 40px -12px rgb(14 17 22 / 0.24);
+  /* How much white: over the map, as a panel, as a dialog. */
+  --glass-float: rgb(255 255 255 / 0.56);
+  --glass-panel: rgb(255 255 255 / 0.7);
+  --glass-dialog: rgb(255 255 255 / 0.8);
+  --ambient:
+    radial-gradient(60% 55% at 4% 0%, rgb(255 97 14 / 0.11), transparent 70%),
+    radial-gradient(55% 60% at 100% 6%, rgb(150 162 180 / 0.32), transparent 70%),
+    radial-gradient(50% 55% at 96% 100%, rgb(255 97 14 / 0.08), transparent 70%),
+    radial-gradient(60% 60% at 0% 100%, rgb(150 162 180 / 0.26), transparent 70%),
+    #eef0f3;
+}
+
+/* ---- Ambient wash behind the glass ---- */
+.app .shell,
+.fleet {
+  background: var(--ambient);
+}
+.app .content {
+  background: transparent;
+}
+
+/* ---- Panels: the planner's columns, Command's header, sidebar, panels ---- */
+.app .topbar,
+.app .left-panel,
+.app .detail,
+.fleet .bar,
+.fleet .requests,
+.fleet .vehicle,
+.fleet .sidebar,
+.fleet .mobile-nav {
+  background: var(--glass-sheen), var(--glass-panel);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-rim), var(--glass-drop);
+}
+.app .left-panel,
+.app .detail {
+  border-color: transparent;
+}
+.app .topbar {
+  border-bottom-color: rgb(255 255 255 / 0.6);
+  box-shadow: var(--glass-rim);
+}
+.fleet .sidebar {
+  border-right-color: rgb(255 255 255 / 0.6);
+  box-shadow: var(--glass-rim);
+}
+
+/* ---- Floating over the map ---- */
+.app .map-filters,
+.app .hmap,
+.app .kpi,
+.app .leaflet-bar,
+.app .map-empty__card,
+.app .map-loading,
+.app .leaflet-tooltip,
+.app .glass,
+.fleet .map-stage .paper,
+.fleet .world .pin span,
+.fleet .world .bubble,
+.fleet .world .incident {
+  background: var(--glass-sheen), var(--glass-float);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-color: transparent;
+  box-shadow: var(--glass-rim), var(--glass-drop);
+}
+.app .leaflet-bar a {
+  background: transparent;
+}
+.app .leaflet-bar a:hover {
+  background: rgb(255 255 255 / 0.5);
+}
+.app .leaflet-control-attribution {
+  background: rgb(255 255 255 / 0.55);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6);
+  backdrop-filter: blur(12px) saturate(1.6);
+  border-radius: 6px 0 0 0;
+}
+/* The fleet map's own labels keep their pill shape; only the material changes. */
+.fleet .world .pin span {
+  box-shadow: var(--glass-rim), 0 8px 22px -6px rgb(14 17 22 / 0.22);
+}
+
+/* ---- Dialogs and menus: more white, for reading ---- */
+.fleet .popup,
+.fleet .review,
+.fleet .results,
+.fleet .layer-menu {
+  background: var(--glass-sheen), var(--glass-dialog);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-rim), 0 24px 60px -16px rgb(14 17 22 / 0.32);
+}
+.fleet .review footer {
+  background: rgb(255 255 255 / 0.72);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 -1px 0 rgb(14 17 22 / 0.05);
+}
+.fleet .dimmer {
+  background: rgb(24 28 34 / 0.12);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  backdrop-filter: blur(8px) saturate(1.2);
+}
+/* Dark glass for the confirmation toast. */
+.fleet .toast {
+  background:
+    linear-gradient(168deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 55%),
+    rgb(14 17 22 / 0.78);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow:
+    inset 0 1px 0.5px rgb(255 255 255 / 0.22),
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    0 16px 40px -10px rgb(14 17 22 / 0.4);
+}
+
+/* ---- Content cards inside the glass stay solid for reading ---- */
+.app .decision-card,
+.fleet .choice {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 1px 2px rgb(14 17 22 / 0.04),
+    0 8px 22px -12px rgb(14 17 22 / 0.18);
+}
+
+/* The truck photo has a white background: multiply lets the glass show
+   through the white while the truck itself is unchanged. */
+.fleet .vehicle .reefer,
+.app .detail__truck {
+  mix-blend-mode: multiply;
+}
+
+/* ---- Pressed buttons sink slightly, like iOS controls ----
+   (not the fleet map's markers: their transform places them) */
+.fleet button:active:not(:disabled):not(.world *),
+.app .btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* ---- Where glass cannot or should not be drawn: solid surfaces ---- */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-float: rgb(255 255 255 / 0.95);
+    --glass-panel: rgb(255 255 255 / 0.97);
+    --glass-dialog: #fff;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-float: #fff;
+    --glass-panel: #fff;
+    --glass-dialog: #fff;
+    --glass-blur: none;
+  }
+  .fleet .toast {
+    background: rgb(14 17 22);
+  }
+}
+@media print {
+  .app .shell,
+  .fleet {
+    background: #fff;
+  }
+}

@@ -1656,3 +1656,90 @@ button {
  .app .topbar__title .btn{font-size:11px;padding-inline:8px}
  .app .decision-card{padding:11px}
 }
+
+/* ---------- Responsive refinements ----------
+   Overlays on the map follow the map's own width (a container), not the
+   window's, so they also fit the narrower map of the tablet layout. */
+.app .stage {
+  container: stage / inline-size;
+}
+@container stage (max-width: 600px) {
+  .app .kpi-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+  .app .hmap {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    bottom: 204px;
+  }
+  .app .hmap__row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .app .hmap__title-block {
+    display: none;
+  }
+  .app .stage .leaflet-bottom.leaflet-right {
+    bottom: 346px;
+  }
+}
+@container stage (max-width: 360px) {
+  .app .hmap {
+    bottom: 214px;
+  }
+  .app .stage .leaflet-bottom.leaflet-right {
+    bottom: 356px;
+  }
+}
+/* A figure tile too narrow for its mini chart gives the text the room. */
+.app .kpi {
+  container-type: inline-size;
+}
+@container (max-width: 200px) {
+  .app .kpi__bars {
+    display: none;
+  }
+}
+/* Route-card figures: wrap the small print, tighten very narrow cards. */
+.mini-stats {
+  container-type: inline-size;
+}
+.mini-stat__sub {
+  white-space: normal;
+}
+@container (max-width: 270px) {
+  .mini-stat {
+    padding: 7px;
+  }
+  .mini-stat strong {
+    font-size: 12.5px;
+  }
+}
+/* Tablets in landscape and small laptops: planner beside the map, the
+   route detail below; the map stays in view while the panel scrolls. */
+@media (min-width: 900px) and (max-width: 1150px) {
+  .app .content {
+    display: grid;
+    grid-template-columns: minmax(300px, 36%) minmax(0, 1fr);
+    grid-template-areas:
+      "panel map"
+      "detail detail";
+    align-items: start;
+  }
+  .app .left-panel {
+    grid-area: panel;
+  }
+  .app .stage {
+    grid-area: map;
+    order: 0;
+    position: sticky;
+    top: 0;
+    min-height: 0;
+    height: clamp(520px, calc(100dvh - 130px), 820px);
+  }
+  .app .detail {
+    grid-area: detail;
+    order: 0;
+  }
+}

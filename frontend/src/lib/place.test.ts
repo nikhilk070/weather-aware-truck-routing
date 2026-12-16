@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shortPlace } from "./place";
+import { cityName, shortPlace } from "./place";
 
 describe("shortPlace", () => {
   it.each([
@@ -12,5 +12,13 @@ describe("shortPlace", () => {
     [" Denver ,  Colorado , United States ", "Denver, CO"],
   ])("%s -> %s", (label, expected) => {
     expect(shortPlace(label)).toBe(expected);
+  });
+});
+
+describe("cityName", () => {
+  it("keeps only the city", () => {
+    expect(cityName("Fort Worth, Tarrant County, Texas, United States")).toBe("Fort Worth");
+    expect(cityName("Austin, TX")).toBe("Austin");
+    expect(cityName("Springfield")).toBe("Springfield");
   });
 });

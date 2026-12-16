@@ -19,7 +19,7 @@ import {
   type TripInput,
 } from "./lib/trip";
 import type { Plan } from "./types";
-import { shortPlace } from "./lib/place";
+import { cityName } from "./lib/place";
 
 import { ArrowLeft, Check, CloudSun, Link2, Printer, Route as RouteIcon } from "lucide-react";
 import { example } from "./example";
@@ -207,7 +207,8 @@ export default function Planner({ back, active, initialTrip = null }: PlannerPro
           {
             label: "Routes compared",
             value: String(plan.routes.length),
-            sub: `${shortPlace(plan.origin.label)} to ${shortPlace(plan.destination.label)}`,
+            // City names only: the tile is narrow; the full names are in the form.
+            sub: `${cityName(plan.origin.label)} to ${cityName(plan.destination.label)}`,
             bars: plan.routes.map((r) => 1 - r.summary.average_risk / 4),
           },
           {
@@ -227,7 +228,7 @@ export default function Planner({ back, active, initialTrip = null }: PlannerPro
           {
             label: "Forecast window",
             value: "48h",
-            sub: `${selected?.checkpoints.length ?? 0} checkpoints on view`,
+            sub: `${selected?.checkpoints.length ?? 0} checkpoints`,
             bars: [0.3, 0.5, 0.4, 0.7, 0.6, 0.85],
           },
         ]
@@ -442,7 +443,9 @@ export default function Planner({ back, active, initialTrip = null }: PlannerPro
                   <div className="kpi" key={kpi.label}>
                     <span className="kpi__label">{kpi.label}</span>
                     <strong className="kpi__value">{kpi.value}</strong>
-                    <span className="kpi__sub">{kpi.sub}</span>
+                    <span className="kpi__sub" title={kpi.sub}>
+                      {kpi.sub}
+                    </span>
                     <span className="kpi__bars" aria-hidden>
                       {kpi.bars.map((h, i) => (
                         <i
