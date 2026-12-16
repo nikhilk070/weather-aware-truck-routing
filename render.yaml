@@ -1,5 +1,6 @@
 # Render.com Blueprint: one command deploys the Django API and the React SPA.
-# Both tiers run on Render's free plan and need no API keys.
+# Both tiers run on Render's free plan and need no API keys. Google Maps keys
+# are optional (set them in the Render dashboard; they are never committed).
 #
 #   1. Push this repo to GitHub.
 #   2. Render Dashboard -> New -> Blueprint -> pick the repo.
@@ -29,6 +30,9 @@ services:
         sync: false
       - key: PYTHON_VERSION
         value: "3.12.7"
+      # Optional Google Maps Platform server key (Routes, Geocoding, Places).
+      - key: GOOGLE_MAPS_API_KEY
+        sync: false
 
   # --- React single-page app (static) ---
   - type: web
@@ -42,6 +46,9 @@ services:
       # Set to the API's full origin (https://truck-routing-api.onrender.com)
       # after the first deploy. Vite inlines this at build time.
       - key: VITE_API_BASE
+        sync: false
+      # Optional Google Map Tiles browser key (restrict to your site's address).
+      - key: VITE_GOOGLE_MAPS_API_KEY
         sync: false
     routes:
       - type: rewrite

@@ -13,6 +13,12 @@ forecast slider.
 > Built for the Spotter Full‑Stack assessment. **React + TypeScript** front end,
 > **Django + DRF** back end. Prioritizes correctness and clarity.
 
+The front end uses the **Wayline** dispatch design. The home page is the
+*Route planner*, the real weather‑routing tool wired to the Django API. A
+*Command* fleet dashboard (an interactive, clearly labelled demo) is one click
+away. See
+[Design credits & asset licensing](#design-credits--asset-licensing).
+
 ---
 
 ## Table of contents
@@ -27,6 +33,7 @@ forecast slider.
 - [Deployment](#deployment)
 - [Project structure](#project-structure)
 - [Design decisions & trade‑offs](#design-decisions--trade-offs)
+- [Design credits & asset licensing](#design-credits--asset-licensing)
 - [Walkthrough script (Loom)](#walkthrough-script-loom)
 
 ---
@@ -34,8 +41,11 @@ forecast slider.
 ## Highlights
 
 - **Correct, fully‑tested risk engine.** Every threshold and load rule from the
-  brief is encoded in a pure, framework‑free module with 65 unit tests pinning
-  the boundaries.
+  brief is encoded in a pure, framework‑free module, pinned by unit tests at
+  every boundary (95 backend tests in all).
+- **Three distinct routes.** When the routing server returns fewer than three,
+  the app finds detour routes and keeps only genuinely different, sensible
+  ones (see the note below).
 - **Timed weather sampling.** Weather at each checkpoint is read for the truck's
   *estimated arrival hour*, not "now".
 - **Lexicographic recommendation** exactly as specified: fewest Severe miles →
@@ -59,8 +69,12 @@ extra features", so the core above is complete and tested first):
 - **Risk‑vs‑distance timeline** — a per‑route chart of where the risk rises.
 - **Place autocomplete** + **use my location** (reverse geocoding).
 - **Shareable trip URLs** (bookmark/auto‑plan) and **recent trips**.
-- **Dark mode** and **unit toggles** (mi/km, °F/°C, lb/kg), both persisted.
 - **Printable/PDF trip sheet** for the cab.
+- **Wayline UI.** A Command dashboard (review/approve/undo flow, map filters,
+  zoom/pan, 22 s replay on **P**) plus the Route planner, verified
+  pixel‑for‑pixel against the design reference at 12 viewports from 1920×1080
+  to 360×800. The earlier dark mode and unit toggles were retired because the
+  design fixes one palette and US units (mi, lb, °F), matching the API.
 - **Production‑ready:** GitHub Actions CI, Docker + docker‑compose, and
   interactive **OpenAPI/Swagger docs** at `/api/docs/`.
 
@@ -96,14 +110,26 @@ provider swappable by editing a single adapter.
 | Weather    | **Open‑Meteo**                   | Hourly wind/rain/snow, **native mph & inch units**, batched multi‑point calls; **no key**. |
 | Map tiles  | **OpenStreetMap**                | Free raster tiles for Leaflet; **no key**.                                              |
 
+Optionally, Google Maps Platform keys switch routing, place search and the map
+imagery to Google (see [Optional: Google Maps](#optional-google-maps)).
+
 Every provider URL is an environment variable (see `backend/.env.example`), so a
 keyed provider (OpenRouteService, Mapbox, Tomorrow.io…) can be swapped in by
 changing one adapter in `routing/services/` — no changes to the domain logic.
 
-> **Note on alternatives:** OSRM's public server returns *up to* three routes; for
-> some origin/destination pairs it finds only one or two genuinely distinct
-> roads. The app scores and displays whatever it returns (1–3) and still
-> recommends the best of them.
+> **How the app gets three routes:** OSRM's public server often returns only
+> one or two alternatives (in testing, 0 of 5 common trips got three). The
+> brief asks for three, so `routing.py` fills the gap: it re‑routes the trip
+> through a point beside it (at the midpoint, then wider, then at the thirds)
+> and keeps a candidate only if it is
+> - at most 60% longer than the primary in both distance and driving time,
+> - does not double back on itself (a dead‑end spur to reach the point), and
+> - shares less than 85% of its road with every route already chosen. OSRM's
+>   own near‑copy alternatives are dropped by the same test.
+>
+> In testing, 7 of 8 common trips got three routes, adding about 1–2 s.
+> Where only one sensible road exists (Seattle → Portland is essentially
+> I‑5), the app shows fewer routes rather than inventing poor ones.
 
 ## The risk & recommendation logic
 
@@ -174,6 +200,27 @@ Check it: <http://localhost:8000/api/health/> → `{"status": "ok"}`.
 Configuration is optional — every setting has a working default. To override,
 copy `backend/.env.example` to `backend/.env`.
 
+#### Optional: Google Maps
+
+With no keys, the app uses the free OpenStreetMap services. Two optional keys
+switch it to Google Maps Platform; each works on its own:
+
+| Key | Where | Google APIs to enable | What changes |
+| --- | ----- | --------------------- | ------------ |
+| `GOOGLE_MAPS_API_KEY` (server key) | `backend/.env` | Routes API, Geocoding API, Places API (New) | Routes come from Google (up to 3 real alternatives); place search and autocomplete use Google. |
+| `VITE_GOOGLE_MAPS_API_KEY` (browser key) | `frontend/.env.local` | Map Tiles API | The planner's map shows Google's road map. Routes, checkpoints and the heatmap draw on top unchanged. |
+
+- Keep the server key on the server only. The browser key is visible in the
+  page by design, so restrict it in Google Cloud to the Map Tiles API and to
+  your site's address.
+- `.env` files are git‑ignored; never commit keys.
+- Restart `runserver` and `npm run dev` (or rebuild) after setting a key.
+- `GET /api/health/` reports which providers the backend is using (never the key).
+- If Google refuses a key, the map falls back to OpenStreetMap; routing or
+  place-search errors show a "service is not responding" message.
+- Weather always comes from Open‑Meteo; Google has no hourly forecast
+  equivalent in this setup.
+
 ### 2 · Frontend (React SPA)
 
 ```bash
@@ -183,23 +230,48 @@ npm run dev                      # http://localhost:5173
 ```
 
 The dev server defaults to the backend at `http://localhost:8000`. To point
-elsewhere, set `VITE_API_BASE` (see `frontend/.env.example`).
+elsewhere, set `VITE_API_BASE` (see `frontend/.env.example`). The backend's
+`CORS_ALLOWED_ORIGINS` must include the origin the UI is served from (it
+allows `localhost:5173` and `127.0.0.1:5173` by default).
 
-Open <http://localhost:5173>, enter a trip (e.g. *Denver, CO → Salt Lake City,
-UT*), and plan.
+| URL | What it shows |
+| --- | --- |
+| <http://localhost:5173/> | **Route planner** (the home page). Opens on an illustrative sample trip, labelled *Sample forecast*. |
+| `/?o=…&d=…&t=…&w=…&s=…#planner` | A shared trip link: opens the planner and plans that trip. |
+| <http://localhost:5173/#command> | **Command**, the fleet dashboard demo (also via the planner's *Command* button). Press **P** (or *Demo · Replay 22s*) for the replay; nothing auto‑plays. |
+| `/#replay` | Starts the Command replay directly. |
+
+In the planner, enter a trip (e.g. *Denver, CO → Salt Lake City, UT*) and
+select **Find safest route**. The API result replaces the sample (*API
+forecast*), and adds the go/no‑go verdict, the risk‑along‑route chart, the
+best‑time‑to‑leave optimizer, and share/print buttons.
+
+Command is a local simulation: fleet data, approvals, driver messages and the
+*Ask Wayline* answers are demo state, and nothing is sent anywhere. Every
+routing and weather figure in the planner comes from the API, apart from the
+labelled sample trip.
 
 ## Testing
 
 The graded logic — risk classification, load rules, checkpoint sampling, ETA,
-and recommendation — is covered by unit tests:
+and recommendation — is covered by unit tests. The routing adapter's
+three‑route logic and the API's validation and error responses are tested with
+the providers faked, so the suite runs offline:
 
 ```bash
 cd backend
-pytest -q           # 65 tests
+pytest -q           # 95 tests
 ```
 
 Front‑end type safety is enforced on every build (`tsc --noEmit`); run it alone
-with `npm run lint` in `frontend/`.
+with `npm run lint` in `frontend/`. Front‑end unit tests (Vitest) cover the
+trip/share‑URL logic, place names, verdict rules (mirroring the backend), the
+API client's error handling and route colouring:
+
+```bash
+cd frontend
+npm test            # 38 tests
+```
 
 ## API reference
 
@@ -270,8 +342,17 @@ The response also includes, for the recommended route, a `departure_optimizer`
 severe_miles, high_miles, average_risk, verdict, … }] }`), and each route
 summary carries a `verdict` (`Clear` / `Caution` / `Avoid` / `Do Not Travel`).
 
-Errors: `400` for invalid input, `502` (`upstream_unavailable`) if a provider
-fails.
+`departure` must be inside the weather forecast's range: from 2 days ago up
+to 10 days ahead (Open‑Meteo forecasts 16 days; the plan also needs the drive,
+the 24 h best‑time scan and the 48 h heatmap).
+
+Errors:
+
+| Status | Body | When |
+| ------ | ---- | ---- |
+| `400`  | DRF field errors, e.g. `{"departure": ["Must be within…"]}` | invalid input |
+| `400`  | `{"error": "location_not_found", "detail": "No place called …"}` | origin or destination not found |
+| `502`  | `{"error": "upstream_unavailable", "detail": "The routing, map or weather service is not responding…"}` | a provider failed (details are logged, never returned) |
 
 ### `GET /api/geocode/?q=<text>`
 
@@ -326,22 +407,29 @@ tiers on the free plan:
 │   │   │   ├── optimizer.py   #   best departure-time scan (pure, tested)
 │   │   │   └── models.py      #   immutable value objects
 │   │   ├── services/          # third‑party adapters (impure)
-│   │   │   ├── geocoding.py   #   Nominatim
-│   │   │   ├── routing.py     #   OSRM
+│   │   │   ├── geocoding.py   #   Nominatim, or Google Geocoding + Places
+│   │   │   ├── routing.py     #   OSRM, or Google Routes; detours to reach 3 routes
+│   │   │   ├── google.py      #   Google key, headers, polyline decoding
 │   │   │   ├── weather.py     #   Open‑Meteo
 │   │   │   ├── http.py        #   pooled session, retries, TTL cache
 │   │   │   └── planner_service.py  # orchestration
 │   │   ├── serializers.py     # request validation + response shaping
 │   │   ├── views.py           # /api/plan/, /api/health/
-│   │   └── tests/             # 65 unit tests
+│   │   └── tests/             # 95 tests (domain, adapters, Google, API)
 │   ├── truckrouting/          # Django project (settings, urls, wsgi)
 │   └── requirements.txt
 ├── frontend/
+│   ├── THIRD-PARTY.txt        # design, imagery, map and software credits
 │   └── src/
-│       ├── components/        # TripForm, MapView, RouteList, Heatmap…
-│       ├── lib/               # risk colors, geometry coloring
+│       ├── App.tsx            # shell: Command ↔ planner, replay, overlays
+│       ├── command/           # Command dashboard (demo data, map, review flow)
+│       ├── Planner.tsx        # route planner: trip state, API calls, sharing
+│       ├── components/        # TripForm, MapView, BaseTiles, RouteList, RouteDetail, Heatmap…
+│       ├── lib/               # risk palette + verdicts, geometry, trip URLs, places, Google tiles
+│       ├── example.ts         # labelled offline sample plan
+│       ├── assets/            # Wayline reference imagery and basemaps
 │       ├── api.ts  types.ts   # typed API client + wire types
-│       └── App.tsx
+│       └── *.test.ts          # Vitest unit tests
 ├── .github/workflows/ci.yml   # backend tests + frontend build on every push
 ├── docker-compose.yml         # full stack: docker compose up --build
 ├── render.yaml                # one‑click deploy (both tiers)
@@ -353,8 +441,12 @@ tiers on the free plan:
 - **Pure domain vs. service layer.** The brief weights logic correctness at 40%,
   so the rules live in dependency‑free modules that are trivial to test and read.
   I/O is quarantined in adapters.
+- **Heatmap corridor sampled along the road.** Heatmap points sit every 10
+  miles along every route (wider on very long trips, capped at 120 points),
+  independent of the 10/25/50‑mile checkpoint interval, so even a 50‑mile
+  sampling gets a continuous band rather than scattered dots.
 - **Send the whole forecast cube.** The heatmap ships every cell's full 0–48 h
-  series (~120 cells × 49 h). It's a modest payload and makes the slider
+  series (up to 120 cells × 49 h). It's a modest payload and makes the slider
   instant — no loading spinner between hours. If corridors grew much larger I'd
   stream tiles or downsample server‑side.
 - **Proportional ETA.** Interpolating arrival time by distance assumes a roughly
@@ -368,6 +460,17 @@ tiers on the free plan:
 - **Where I'd go next** (deliberately out of scope per "correctness over extra
   features"): per‑checkpoint weather confidence, avoid‑area routing to route
   *around* No‑Travel segments, and persisted trip history.
+
+## Design credits & asset licensing
+
+The UI reproduces the **Wayline** design by Ilias Miah / Be Confidency
+(<https://beconfidency.agency/works/wayline>). The truck photo, the two avatar
+images, the Dallas/Texas basemap renders and the Wayline name and mark come
+from that public case study. **No commercial licence for them is included:**
+the original designer keeps the rights. Get permission, or replace those assets
+and the branding, before any commercial or public release. Map data is ©
+OpenStreetMap contributors (ODbL). Full credits are in
+[`frontend/THIRD-PARTY.txt`](frontend/THIRD-PARTY.txt).
 
 ## Walkthrough script (Loom)
 
