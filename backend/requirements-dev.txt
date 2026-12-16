@@ -1,0 +1,5 @@
+# Tests and linting; the app itself needs only requirements.txt.
+-r requirements.txt
+pytest>=8.0,<9
+pytest-django>=4.8,<5
+ruff>=0.8,<1

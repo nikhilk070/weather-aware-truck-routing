@@ -57,6 +57,7 @@ class PlanRequestSerializer(serializers.Serializer):
 # clean dataclasses, so mapping them to JSON-ready dicts is the simplest,
 # least error-prone path and keeps the wire format explicit.
 
+
 def _weather_dict(w: WeatherSample) -> dict:
     return {
         "time": w.time.isoformat(),

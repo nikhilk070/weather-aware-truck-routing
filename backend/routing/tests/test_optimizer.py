@@ -1,12 +1,12 @@
 """Tests for the departure-time optimizer (pure, injected weather sampler)."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from routing.domain.geo import Checkpoint, LatLng
 from routing.domain.models import WeatherSample
 from routing.domain.optimizer import optimize_departure
 
-DEP = datetime(2026, 12, 17, 6, 0, tzinfo=timezone.utc)
+DEP = datetime(2026, 12, 17, 6, 0, tzinfo=UTC)
 
 
 def _checkpoints(n: int, seg_miles: float = 10.0) -> list[Checkpoint]:
@@ -25,8 +25,10 @@ def test_prefers_a_departure_that_avoids_a_storm_window():
     # base time (06:00) drives into it; leaving later (or the window clears)
     # should score better.
     def sampler(_i: int, eta: datetime) -> WeatherSample:
-        storm = datetime(2026, 12, 17, 8, 0, tzinfo=timezone.utc) <= eta < datetime(
-            2026, 12, 17, 10, 0, tzinfo=timezone.utc
+        storm = (
+            datetime(2026, 12, 17, 8, 0, tzinfo=UTC)
+            <= eta
+            < datetime(2026, 12, 17, 10, 0, tzinfo=UTC)
         )
         return WeatherSample(
             time=eta,

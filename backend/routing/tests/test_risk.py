@@ -9,11 +9,11 @@ import pytest
 from routing.domain.risk import (
     RiskLevel,
     Verdict,
+    apply_load_rules,
     assess_checkpoint,
     classify_rain,
     classify_snow,
     classify_wind,
-    apply_load_rules,
     verdict_for,
 )
 
@@ -30,10 +30,19 @@ class TestWind:
     @pytest.mark.parametrize(
         "mph,expected",
         [
-            (0, L), (24.9, L), (25, M), (34, M), (34.9, M),
-            (35, H), (44, H), (44.9, H),
-            (45, S), (54, S), (54.9, S),
-            (55, N), (80, N),
+            (0, L),
+            (24.9, L),
+            (25, M),
+            (34, M),
+            (34.9, M),
+            (35, H),
+            (44, H),
+            (44.9, H),
+            (45, S),
+            (54, S),
+            (54.9, S),
+            (55, N),
+            (80, N),
         ],
     )
     def test_boundaries(self, mph, expected):
@@ -44,11 +53,16 @@ class TestRain:
     @pytest.mark.parametrize(
         "rate,expected",
         [
-            (0.0, L), (0.09, L),
-            (0.10, M), (0.25, M),
-            (0.2501, H), (0.50, H),
-            (0.5001, S), (1.00, S),
-            (1.0001, N), (5.0, N),
+            (0.0, L),
+            (0.09, L),
+            (0.10, M),
+            (0.25, M),
+            (0.2501, H),
+            (0.50, H),
+            (0.5001, S),
+            (1.00, S),
+            (1.0001, N),
+            (5.0, N),
         ],
     )
     def test_boundaries(self, rate, expected):
@@ -59,11 +73,16 @@ class TestSnow:
     @pytest.mark.parametrize(
         "rate,expected",
         [
-            (0.0, L), (0.49, L),
-            (0.5, M), (1.0, M),
-            (1.0001, H), (2.0, H),
-            (2.0001, S), (3.0, S),
-            (3.0001, N), (6.0, N),
+            (0.0, L),
+            (0.49, L),
+            (0.5, M),
+            (1.0, M),
+            (1.0001, H),
+            (2.0, H),
+            (2.0001, S),
+            (3.0, S),
+            (3.0001, N),
+            (6.0, N),
         ],
     )
     def test_boundaries(self, rate, expected):

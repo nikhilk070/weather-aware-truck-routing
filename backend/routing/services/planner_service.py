@@ -132,9 +132,7 @@ def _optimize_departure(route: Route, departure: datetime, load_lb: float) -> De
         for cp in route.checkpoints
     ]
     points = [cp.location for cp in checkpoints]
-    window_end = departure + timedelta(
-        hours=DEPARTURE_WINDOW_HOURS, seconds=route.duration_seconds
-    )
+    window_end = departure + timedelta(hours=DEPARTURE_WINDOW_HOURS, seconds=route.duration_seconds)
     sampler = weather.build_weather_sampler(
         points, departure - timedelta(hours=1), window_end + timedelta(hours=1)
     )

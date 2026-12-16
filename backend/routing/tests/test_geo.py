@@ -1,5 +1,7 @@
 """Tests for great-circle distance and checkpoint sampling."""
 
+from itertools import pairwise
+
 import pytest
 
 from routing.domain.geo import (
@@ -76,6 +78,7 @@ def test_invalid_interval_rejected():
 
 # --- Alternative-route and corridor helpers ---------------------------------
 
+
 def test_detour_waypoint_is_beside_the_midpoint_on_the_requested_side():
     origin, destination = LatLng(0.0, 0.0), LatLng(0.0, 2.0)  # due east
     left = detour_waypoint(origin, destination, 0.25)
@@ -120,7 +123,7 @@ def test_corridor_points_are_evenly_spaced_and_shared_road_sampled_once():
     road = _straight_line(100, 5.0)  # ~345 miles
     points = corridor_points([road, road], spacing_miles=10)
     assert len(points) == len(sample_checkpoints(road, 10))
-    gaps = [haversine_miles(a, b) for a, b in zip(points, points[1:-1])]
+    gaps = [haversine_miles(a, b) for a, b in pairwise(points[:-1])]
     assert all(g == pytest.approx(10, abs=0.5) for g in gaps)
 
 

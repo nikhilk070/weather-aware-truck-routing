@@ -40,6 +40,7 @@ def _encode(points: list[tuple[float, float]]) -> str:
 
 # --- Shared helpers ------------------------------------------------------------
 
+
 def test_decode_polyline_matches_googles_documented_example():
     points = google.decode_polyline("_p~iF~ps|U_ulLnnqC_mqNvxq`@")
     assert [(p.lat, p.lng) for p in points] == [
@@ -72,8 +73,12 @@ def _route(lat_offset: float, miles: float, hours: float) -> dict:
     for i in range(steps + 1):
         f = i / steps
         bow = lat_offset * (1 - abs(2 * f - 1))
-        line.append((ORIGIN.lat + (DESTINATION.lat - ORIGIN.lat) * f + bow,
-                     ORIGIN.lng + (DESTINATION.lng - ORIGIN.lng) * f))
+        line.append(
+            (
+                ORIGIN.lat + (DESTINATION.lat - ORIGIN.lat) * f + bow,
+                ORIGIN.lng + (DESTINATION.lng - ORIGIN.lng) * f,
+            )
+        )
     return {
         "distanceMeters": int(miles * routing.METERS_PER_MILE),
         "duration": f"{int(hours * 3600)}s",
@@ -128,15 +133,21 @@ def test_google_no_route_is_an_upstream_error(google_key, monkeypatch):
 
 # --- Geocoding + Places --------------------------------------------------------
 
+
 def test_google_geocode_parses_the_top_result(google_key, monkeypatch):
     seen = {}
 
     def fake(url, *, params):
         seen.update(params)
-        return {"status": "OK", "results": [{
-            "formatted_address": "Austin, TX, USA",
-            "geometry": {"location": {"lat": 30.2672, "lng": -97.7431}},
-        }]}
+        return {
+            "status": "OK",
+            "results": [
+                {
+                    "formatted_address": "Austin, TX, USA",
+                    "geometry": {"location": {"lat": 30.2672, "lng": -97.7431}},
+                }
+            ],
+        }
 
     monkeypatch.setattr(geocoding, "get_json", fake)
     place = geocoding.geocode("Austin, TX")
@@ -146,8 +157,9 @@ def test_google_geocode_parses_the_top_result(google_key, monkeypatch):
 
 
 def test_google_zero_results_is_not_found(google_key, monkeypatch):
-    monkeypatch.setattr(geocoding, "get_json",
-                        lambda url, *, params: {"status": "ZERO_RESULTS", "results": []})
+    monkeypatch.setattr(
+        geocoding, "get_json", lambda url, *, params: {"status": "ZERO_RESULTS", "results": []}
+    )
     with pytest.raises(geocoding.PlaceNotFoundError):
         geocoding.geocode("Qwxzzy Plorbtown")
 
@@ -194,6 +206,7 @@ def test_google_finding_nothing_is_an_answer_not_a_failure(google_key):
 
 def test_plan_survives_routes_api_being_refused(google_key, monkeypatch):
     """The live failure: the key lacks the Routes API, so OSRM plans the trip."""
+
     def refused(url, *, body, headers):
         raise UpstreamError("HTTP 403 from routes.googleapis.com: PERMISSION_DENIED")
 
@@ -201,10 +214,16 @@ def test_plan_survives_routes_api_being_refused(google_key, monkeypatch):
 
     def osrm(url, *, params=None, headers=None):
         osrm_calls.append(url)
-        return {"code": "Ok", "routes": [{
-            "geometry": {"coordinates": [[-96.8, 32.78], [-96.0, 31.5], [-95.37, 29.76]]},
-            "distance": 386_000.0, "duration": 14_400.0,
-        }]}
+        return {
+            "code": "Ok",
+            "routes": [
+                {
+                    "geometry": {"coordinates": [[-96.8, 32.78], [-96.0, 31.5], [-95.37, 29.76]]},
+                    "distance": 386_000.0,
+                    "duration": 14_400.0,
+                }
+            ],
+        }
 
     monkeypatch.setattr(routing, "post_json", refused)
     monkeypatch.setattr(routing, "get_json", osrm)
@@ -219,11 +238,13 @@ def test_plan_survives_routes_api_being_refused(google_key, monkeypatch):
 def test_google_autocomplete_returns_text_suggestions(google_key, monkeypatch):
     def fake(url, *, body, headers):
         assert body["input"] == "Austi" and headers["X-Goog-Api-Key"] == KEY
-        return {"suggestions": [
-            {"placePrediction": {"text": {"text": "Austin, TX, USA"}}},
-            {"queryPrediction": {"text": {"text": "austin restaurants"}}},
-            {"placePrediction": {"text": {"text": "Austintown, OH, USA"}}},
-        ]}
+        return {
+            "suggestions": [
+                {"placePrediction": {"text": {"text": "Austin, TX, USA"}}},
+                {"queryPrediction": {"text": {"text": "austin restaurants"}}},
+                {"placePrediction": {"text": {"text": "Austintown, OH, USA"}}},
+            ]
+        }
 
     monkeypatch.setattr(geocoding, "post_json", fake)
     cache.clear()
@@ -237,6 +258,9 @@ def test_google_autocomplete_returns_text_suggestions(google_key, monkeypatch):
 def test_health_names_providers_without_the_key(google_key):
     cache.clear()
     body = APIClient().get("/api/health/").json()
-    assert body["providers"] == {"routing": "google", "geocoding": "google",
-                                 "weather": "open-meteo"}
+    assert body["providers"] == {
+        "routing": "google",
+        "geocoding": "google",
+        "weather": "open-meteo",
+    }
     assert KEY not in str(body)

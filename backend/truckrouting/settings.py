@@ -35,9 +35,7 @@ DEBUG = _bool("DJANGO_DEBUG", not ON_VERCEL)
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY") or (
     "dev-insecure-key-change-me" if DEBUG else get_random_secret_key()
 )
-ALLOWED_HOSTS = _list(
-    "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,.onrender.com,.vercel.app"
-)
+ALLOWED_HOSTS = _list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,.onrender.com,.vercel.app")
 
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
@@ -70,9 +68,7 @@ TEMPLATES = [
 
 # No application data is persisted; SQLite satisfies Django's requirement and
 # keeps deployment zero-config.
-DATABASES = {
-    "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}
-}
+DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
 
 # --- Static files (WhiteNoise) ---------------------------------------------
 STATIC_URL = "static/"
@@ -105,9 +101,7 @@ SPECTACULAR_SETTINGS = {
 
 # --- CORS -------------------------------------------------------------------
 # The React dev server and the deployed frontend origin(s).
-CORS_ALLOWED_ORIGINS = _list(
-    "CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
-)
+CORS_ALLOWED_ORIGINS = _list("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
 # This project's Vercel frontends: the production URL and its previews.
 CORS_ALLOWED_ORIGIN_REGEXES = _list(
     "CORS_ALLOWED_ORIGIN_REGEXES",

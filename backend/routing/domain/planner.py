@@ -21,8 +21,9 @@ from .models import (
 from .risk import RiskLevel, assess_checkpoint
 
 
-def eta_for(departure: datetime, cumulative_miles: float, total_miles: float,
-            duration_seconds: float) -> datetime:
+def eta_for(
+    departure: datetime, cumulative_miles: float, total_miles: float, duration_seconds: float
+) -> datetime:
     """Estimated arrival time at a checkpoint.
 
     Time is interpolated proportionally to distance travelled.  This assumes a
@@ -36,10 +37,11 @@ def eta_for(departure: datetime, cumulative_miles: float, total_miles: float,
     return departure + timedelta(seconds=duration_seconds * fraction)
 
 
-def summarize(checkpoints: list[CheckpointResult], total_miles: float,
-              duration_seconds: float) -> RouteSummary:
+def summarize(
+    checkpoints: list[CheckpointResult], total_miles: float, duration_seconds: float
+) -> RouteSummary:
     """Aggregate per-checkpoint risk into route-level metrics."""
-    buckets = {level: 0.0 for level in RiskLevel}
+    buckets = dict.fromkeys(RiskLevel, 0.0)
     weighted_risk = 0.0
     worst = RiskLevel.LOW
     for cp in checkpoints:
@@ -85,7 +87,7 @@ def build_route(
         raise ValueError("checkpoints and weather must be aligned 1:1")
 
     results: list[CheckpointResult] = []
-    for i, (cp, w) in enumerate(zip(checkpoints, weather)):
+    for i, (cp, w) in enumerate(zip(checkpoints, weather, strict=True)):
         assessment = assess_checkpoint(
             wind_mph=w.wind_mph,
             rain_in_per_hr=w.rain_in_per_hr,

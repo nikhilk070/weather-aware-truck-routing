@@ -78,6 +78,7 @@ def reverse(lat: float, lng: float) -> Place:
 
 # --- Google -----------------------------------------------------------------
 
+
 def _google_geocode_request(params: dict) -> list[dict]:
     """Call the Geocoding API; return its results ([] for no match)."""
     data = get_json(
@@ -101,8 +102,11 @@ def _google_geocode(query: str) -> Place:
     top = results[0]
     try:
         loc = top["geometry"]["location"]
-        return Place(query=query, label=top.get("formatted_address", query),
-                     location=LatLng(lat=float(loc["lat"]), lng=float(loc["lng"])))
+        return Place(
+            query=query,
+            label=top.get("formatted_address", query),
+            location=LatLng(lat=float(loc["lat"]), lng=float(loc["lng"])),
+        )
     except (KeyError, TypeError, ValueError) as exc:
         raise UpstreamError(f"malformed Google geocoding result for '{query}'") from exc
 
@@ -136,6 +140,7 @@ def _google_suggest(query: str, limit: int) -> list[PlaceSuggestion]:
 
 
 # --- OpenStreetMap Nominatim --------------------------------------------------
+
 
 def _nominatim_geocode(query: str) -> Place:
     data = get_json(

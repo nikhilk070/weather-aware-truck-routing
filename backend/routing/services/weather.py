@@ -11,7 +11,7 @@ inches (verified against the API -- the same flag converts both), and
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from django.conf import settings
 
@@ -36,7 +36,7 @@ def _chunks(items: list, size: int):
 
 def _parse_hour(value: str) -> datetime:
     # Open-Meteo returns naive ISO strings in the requested timezone (UTC here).
-    return datetime.fromisoformat(value).replace(tzinfo=timezone.utc)
+    return datetime.fromisoformat(value).replace(tzinfo=UTC)
 
 
 def _fetch_hourly(locations: list[LatLng], start: datetime, end: datetime) -> list[dict]:
@@ -45,8 +45,8 @@ def _fetch_hourly(locations: list[LatLng], start: datetime, end: datetime) -> li
     Returns one normalised dict per location (aligned by index) with keys:
     ``time`` (list[datetime]) and parallel float arrays for each variable.
     """
-    start = start.astimezone(timezone.utc)
-    end = end.astimezone(timezone.utc)
+    start = start.astimezone(UTC)
+    end = end.astimezone(UTC)
     window = f"{start:%Y-%m-%dT%H}/{end:%Y-%m-%dT%H}"
     keys = [f"{p.lat:.4f},{p.lng:.4f}@{window}" for p in locations]
     results: list[dict | None] = [_series_cache.get(k) for k in keys]
@@ -69,7 +69,7 @@ def _fetch_hourly(locations: list[LatLng], start: datetime, end: datetime) -> li
         entries = data if isinstance(data, list) else [data]
         if len(entries) != len(batch):
             raise UpstreamError("weather provider returned an unexpected number of series")
-        for i, entry in zip(batch, entries):
+        for i, entry in zip(batch, entries, strict=True):
             hourly = entry.get("hourly") or {}
             series = {
                 "time": [_parse_hour(t) for t in hourly.get("time", [])],
@@ -77,8 +77,9 @@ def _fetch_hourly(locations: list[LatLng], start: datetime, end: datetime) -> li
                 "rain": [float(x or 0.0) for x in hourly.get("rain", [])],
                 # Already inches because precipitation_unit=inch (see module docstring).
                 "snow": [float(x or 0.0) for x in hourly.get("snowfall", [])],
-                "temp": [float(x) if x is not None else None
-                         for x in hourly.get("temperature_2m", [])],
+                "temp": [
+                    float(x) if x is not None else None for x in hourly.get("temperature_2m", [])
+                ],
             }
             results[i] = series
             _series_cache.set(keys[i], series)
@@ -109,12 +110,18 @@ def fetch_checkpoint_weather(points: list[LatLng], etas: list[datetime]) -> list
     series = _fetch_hourly(points, start, end)
 
     samples: list[WeatherSample] = []
-    for s, eta in zip(series, etas):
+    for s, eta in zip(series, etas, strict=True):
         idx = _nearest_index(s["time"], eta)
         if idx is None:
             samples.append(
-                WeatherSample(time=eta, wind_mph=0.0, rain_in_per_hr=0.0,
-                              snow_in_per_hr=0.0, temperature_f=None, available=False)
+                WeatherSample(
+                    time=eta,
+                    wind_mph=0.0,
+                    rain_in_per_hr=0.0,
+                    snow_in_per_hr=0.0,
+                    temperature_f=None,
+                    available=False,
+                )
             )
             continue
         samples.append(
@@ -143,8 +150,14 @@ def build_weather_sampler(points: list[LatLng], start: datetime, end: datetime):
         s = series[index]
         i = _nearest_index(s["time"], eta)
         if i is None:
-            return WeatherSample(time=eta, wind_mph=0.0, rain_in_per_hr=0.0,
-                                 snow_in_per_hr=0.0, temperature_f=None, available=False)
+            return WeatherSample(
+                time=eta,
+                wind_mph=0.0,
+                rain_in_per_hr=0.0,
+                snow_in_per_hr=0.0,
+                temperature_f=None,
+                available=False,
+            )
         return WeatherSample(
             time=s["time"][i],
             wind_mph=s["wind"][i] if i < len(s["wind"]) else 0.0,
@@ -157,8 +170,9 @@ def build_weather_sampler(points: list[LatLng], start: datetime, end: datetime):
     return sampler
 
 
-def fetch_corridor_heatmap(points: list[LatLng], base_time: datetime,
-                           horizon_hours: int = 48) -> Heatmap:
+def fetch_corridor_heatmap(
+    points: list[LatLng], base_time: datetime, horizon_hours: int = 48
+) -> Heatmap:
     """Build a 0..``horizon_hours`` weather cube over the corridor.
 
     Each cell carries the full hourly series so the client's forecast slider is
@@ -168,13 +182,13 @@ def fetch_corridor_heatmap(points: list[LatLng], base_time: datetime,
     if not points:
         return Heatmap(base_time=base_time, horizon_hours=horizon_hours, cells=[])
 
-    base = base_time.astimezone(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    base = base_time.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
     end = base + timedelta(hours=horizon_hours)
     series = _fetch_hourly(points, base, end)
 
     hour_axis = [base + timedelta(hours=h) for h in range(horizon_hours + 1)]
     cells: list[HeatmapCell] = []
-    for point, s in zip(points, series):
+    for point, s in zip(points, series, strict=True):
         index_by_time = {t: i for i, t in enumerate(s["time"])}
         risk_scores: list[float] = []
         wind_series: list[float] = []

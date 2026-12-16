@@ -34,10 +34,14 @@ _ALT_LABELS = ("Primary", "Alternate A", "Alternate B", "Alternate C", "Alternat
 # distance from the straight line as a share of its length; + is left of travel).
 # Close to the direct line at the midpoint first, then wider, then off-centre.
 DETOUR_WAYPOINTS = (
-    (0.5, 0.15), (0.5, -0.15),
-    (0.5, 0.3), (0.5, -0.3),
-    (0.33, 0.2), (0.33, -0.2),
-    (0.67, 0.2), (0.67, -0.2),
+    (0.5, 0.15),
+    (0.5, -0.15),
+    (0.5, 0.3),
+    (0.5, -0.3),
+    (0.33, 0.2),
+    (0.33, -0.2),
+    (0.67, 0.2),
+    (0.67, -0.2),
 )
 # A route is only offered if it is at most this much longer than the primary,
 # in both distance and driving time (a slow back-road detour is no real option)...
@@ -125,9 +129,14 @@ def _google_routes(waypoints: list[LatLng], *, alternatives: int) -> list[RawRou
         except (KeyError, TypeError, ValueError, IndexError):
             continue  # an unusable route is skipped, not fatal
         if len(geometry) >= 2:
-            routes.append(RawRoute(label="", geometry=geometry,
-                                   distance_miles=distance_miles,
-                                   duration_seconds=duration_seconds))
+            routes.append(
+                RawRoute(
+                    label="",
+                    geometry=geometry,
+                    distance_miles=distance_miles,
+                    duration_seconds=duration_seconds,
+                )
+            )
     if not routes:
         raise NoResultError("Google Routes found no route")
     return routes
@@ -165,8 +174,9 @@ def _osrm_routes(waypoints: list[LatLng], *, alternatives: int) -> list[RawRoute
     return routes
 
 
-def _detour_routes(origin: LatLng, destination: LatLng, found: list[RawRoute],
-                   *, needed: int) -> list[RawRoute]:
+def _detour_routes(
+    origin: LatLng, destination: LatLng, found: list[RawRoute], *, needed: int
+) -> list[RawRoute]:
     """Find up to ``needed`` extra routes by routing through points beside the trip.
 
     Each candidate is optional: a failed request or an unsuitable road is
@@ -187,8 +197,9 @@ def _detour_routes(origin: LatLng, destination: LatLng, found: list[RawRoute],
     return extra
 
 
-def _is_useful_alternative(candidate: RawRoute, primary: RawRoute,
-                           existing: list[RawRoute]) -> bool:
+def _is_useful_alternative(
+    candidate: RawRoute, primary: RawRoute, existing: list[RawRoute]
+) -> bool:
     """A route is worth offering if it is reasonable and genuinely different."""
     if candidate.distance_miles > primary.distance_miles * MAX_DETOUR_RATIO:
         return False

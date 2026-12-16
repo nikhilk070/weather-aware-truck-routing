@@ -16,7 +16,6 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable
-from typing import TypeVar
 
 from django.conf import settings
 
@@ -24,7 +23,6 @@ from ..domain.geo import LatLng
 from .http import NoResultError, UpstreamError
 
 logger = logging.getLogger(__name__)
-T = TypeVar("T")
 
 # After a failure, a Google service rests this long before it is tried again,
 # so a key without that API enabled costs one failed call, not one per request.
@@ -42,7 +40,7 @@ def available(service: str) -> bool:
     return enabled() and time.monotonic() >= _paused_until.get(service, 0.0)
 
 
-def with_fallback(service: str, use_google: Callable[[], T], use_free: Callable[[], T]) -> T:
+def with_fallback[T](service: str, use_google: Callable[[], T], use_free: Callable[[], T]) -> T:
     """Answer from Google's ``service`` when available, otherwise from the free provider.
 
     "Google found nothing" (``NoResultError``) is an answer and is raised as
@@ -57,7 +55,9 @@ def with_fallback(service: str, use_google: Callable[[], T], use_free: Callable[
             _paused_until[service] = time.monotonic() + PAUSE_SECONDS
             logger.warning(
                 "Google %s failed, using the free provider for %d min: %s",
-                service, PAUSE_SECONDS // 60, exc,
+                service,
+                PAUSE_SECONDS // 60,
+                exc,
             )
     return use_free()
 

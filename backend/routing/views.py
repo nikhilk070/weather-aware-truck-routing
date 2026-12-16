@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import timezone
+from datetime import UTC
 
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -26,8 +26,7 @@ RATE_LIMITED = (
     "Please try again in a few minutes."
 )
 UPSTREAM_UNAVAILABLE = (
-    "The routing, map or weather service is not responding right now. "
-    "Please try again in a minute."
+    "The routing, map or weather service is not responding right now. Please try again in a minute."
 )
 
 
@@ -41,14 +40,16 @@ def health(_request: Request) -> Response:
     """Liveness probe for the hosting platform."""
     # The providers answering now: a Google service that just failed is
     # reported as its free stand-in until it is tried again.
-    return Response({
-        "status": "ok",
-        "providers": {
-            "routing": "google" if google.available("routes") else "osrm",
-            "geocoding": "google" if google.available("geocoding") else "nominatim",
-            "weather": "open-meteo",
-        },
-    })
+    return Response(
+        {
+            "status": "ok",
+            "providers": {
+                "routing": "google" if google.available("routes") else "osrm",
+                "geocoding": "google" if google.available("geocoding") else "nominatim",
+                "weather": "open-meteo",
+            },
+        }
+    )
 
 
 @extend_schema(
@@ -95,8 +96,12 @@ def reverse_geocode(request: Request) -> Response:
             status=status.HTTP_502_BAD_GATEWAY,
         )
     return Response(
-        {"query": place.query, "label": place.label,
-         "lat": place.location.lat, "lng": place.location.lng}
+        {
+            "query": place.query,
+            "label": place.label,
+            "lat": place.location.lat,
+            "lng": place.location.lng,
+        }
     )
 
 
@@ -130,7 +135,7 @@ def plan(request: Request) -> Response:
 
     departure = data["departure"]
     if departure.tzinfo is None:
-        departure = departure.replace(tzinfo=timezone.utc)
+        departure = departure.replace(tzinfo=UTC)
 
     try:
         result = create_plan(
@@ -145,8 +150,8 @@ def plan(request: Request) -> Response:
         return Response(
             {
                 "error": "location_not_found",
-                "detail": f"No place called \"{exc.query}\" was found. "
-                "Check the spelling, or add the state (for example \"Springfield, IL\").",
+                "detail": f'No place called "{exc.query}" was found. '
+                'Check the spelling, or add the state (for example "Springfield, IL").',
             },
             status=status.HTTP_400_BAD_REQUEST,
         )

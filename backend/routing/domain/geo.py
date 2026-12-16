@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from itertools import pairwise
 
 EARTH_RADIUS_MILES = 3958.7613
 
@@ -134,8 +135,9 @@ _CELL_DEGREES = 0.01  # ~1 km grid used to compare roads
 _MIN_LOOP_CELLS = 6  # a return to a cell after more cells than this is doubling back
 
 
-def detour_waypoint(origin: LatLng, destination: LatLng, offset_fraction: float,
-                    along: float = 0.5) -> LatLng:
+def detour_waypoint(
+    origin: LatLng, destination: LatLng, offset_fraction: float, along: float = 0.5
+) -> LatLng:
     """A point beside the trip, perpendicular to its straight line.
 
     ``along`` places the foot of the perpendicular (0 = origin, 0.5 = midpoint,
@@ -170,7 +172,7 @@ def _cell_path(points: list[LatLng]) -> list[tuple[int, int]]:
         if not path or path[-1] != cell:
             path.append(cell)
 
-    for a, b in zip(points, points[1:]):
+    for a, b in pairwise(points):
         steps = max(1, math.ceil(max(abs(b.lat - a.lat), abs(b.lng - a.lng)) / (_CELL_DEGREES / 2)))
         for s in range(steps):
             f = s / steps

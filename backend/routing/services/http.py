@@ -64,15 +64,24 @@ def redact(text: str) -> str:
     return _API_KEY_IN_TEXT.sub(r"\1REDACTED", text)
 
 
-def get_json(url: str, *, params: dict[str, Any] | None = None,
-             headers: dict[str, str] | None = None,
-             timeout: tuple[int, int] = DEFAULT_TIMEOUT) -> Any:
+def get_json(
+    url: str,
+    *,
+    params: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
+    timeout: tuple[int, int] = DEFAULT_TIMEOUT,
+) -> Any:
     """GET ``url`` and parse JSON, raising :class:`UpstreamError` on failure."""
     return _send("GET", url, params=params, headers=headers, timeout=timeout)
 
 
-def post_json(url: str, *, body: dict[str, Any], headers: dict[str, str] | None = None,
-              timeout: tuple[int, int] = DEFAULT_TIMEOUT) -> Any:
+def post_json(
+    url: str,
+    *,
+    body: dict[str, Any],
+    headers: dict[str, str] | None = None,
+    timeout: tuple[int, int] = DEFAULT_TIMEOUT,
+) -> Any:
     """POST a JSON ``body`` to ``url`` and parse the JSON reply."""
     return _send("POST", url, json=body, headers=headers, timeout=timeout)
 
@@ -85,9 +94,7 @@ def _send(method: str, url: str, **kwargs: Any) -> Any:
     if resp.status_code == 429:
         raise RateLimitedError(redact(f"{url} rate limit reached: {resp.text[:200]}"))
     if resp.status_code >= 400:
-        raise UpstreamError(
-            redact(f"{url} returned HTTP {resp.status_code}: {resp.text[:200]}")
-        )
+        raise UpstreamError(redact(f"{url} returned HTTP {resp.status_code}: {resp.text[:200]}"))
     try:
         return resp.json()
     except ValueError as exc:

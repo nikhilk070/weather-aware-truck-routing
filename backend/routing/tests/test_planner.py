@@ -1,6 +1,6 @@
 """Tests for ETA interpolation, route summaries, and recommendation ranking."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -8,7 +8,7 @@ from routing.domain.geo import Checkpoint, LatLng
 from routing.domain.models import WeatherSample
 from routing.domain.planner import build_route, eta_for, recommend
 
-DEP = datetime(2026, 12, 17, 8, 0, tzinfo=timezone.utc)
+DEP = datetime(2026, 12, 17, 8, 0, tzinfo=UTC)
 
 
 def test_eta_interpolates_proportionally():
@@ -29,8 +29,7 @@ def _route(index, *, winds, load_lb=0.0, seg_miles=10.0, duration=3600.0):
         for i in range(len(winds))
     ]
     weather = [
-        WeatherSample(time=DEP, wind_mph=w, rain_in_per_hr=0.0, snow_in_per_hr=0.0)
-        for w in winds
+        WeatherSample(time=DEP, wind_mph=w, rain_in_per_hr=0.0, snow_in_per_hr=0.0) for w in winds
     ]
     return build_route(
         index=index,
@@ -58,8 +57,8 @@ def test_summary_mileage_accounting():
 
 
 def test_recommend_prefers_fewest_severe_miles():
-    calm = _route(0, winds=[10, 10, 10])          # no severe
-    stormy = _route(1, winds=[50, 50, 10])        # severe miles present
+    calm = _route(0, winds=[10, 10, 10])  # no severe
+    stormy = _route(1, winds=[50, 50, 10])  # severe miles present
     assert recommend([stormy, calm]) == 0  # the calm route (index 0 here is stormy)
     # Re-run with explicit indices to assert on the winner's identity.
     calm = _route(5, winds=[10, 10, 10])
@@ -84,7 +83,7 @@ def test_no_travel_outranks_severe_in_recommendation():
     # A route with a No-Travel checkpoint must never be preferred over a merely
     # severe one, even if it has fewer severe miles.
     impassable = _route(0, winds=[60, 10, 10])  # one No-Travel, rest calm
-    severe = _route(1, winds=[50, 50, 50])      # all severe, none impassable
+    severe = _route(1, winds=[50, 50, 50])  # all severe, none impassable
     assert recommend([impassable, severe]) == 1
 
 
@@ -92,6 +91,13 @@ def test_build_route_rejects_misaligned_inputs():
     cp = [Checkpoint(LatLng(0, 0), 0, 1)]
     with pytest.raises(ValueError):
         build_route(
-            index=0, label="x", geometry=[LatLng(0, 0)], distance_miles=1,
-            duration_seconds=1, checkpoints=cp, weather=[], departure=DEP, load_lb=0,
+            index=0,
+            label="x",
+            geometry=[LatLng(0, 0)],
+            distance_miles=1,
+            duration_seconds=1,
+            checkpoints=cp,
+            weather=[],
+            departure=DEP,
+            load_lb=0,
         )

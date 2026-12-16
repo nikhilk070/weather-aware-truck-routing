@@ -31,8 +31,12 @@ def _line(lat_offset: float) -> list[tuple[float, float]]:
     for i in range(steps + 1):
         f = i / steps
         bow = lat_offset * (1 - abs(2 * f - 1))  # 0 at the ends, full at the middle
-        out.append((ORIGIN.lat + (DESTINATION.lat - ORIGIN.lat) * f + bow,
-                    ORIGIN.lng + (DESTINATION.lng - ORIGIN.lng) * f))
+        out.append(
+            (
+                ORIGIN.lat + (DESTINATION.lat - ORIGIN.lat) * f + bow,
+                ORIGIN.lng + (DESTINATION.lng - ORIGIN.lng) * f,
+            )
+        )
     return out
 
 
@@ -66,21 +70,27 @@ def fake_osrm(monkeypatch):
         fake = FakeOsrm(direct, list(detours))
         monkeypatch.setattr(routing, "get_json", fake)
         return fake
+
     return install
 
 
 def test_three_provider_routes_need_no_detours(fake_osrm):
-    fake = fake_osrm([DIRECT, _osrm_route(_line(0.4), 260, 4.5), _osrm_route(_line(-0.4), 262, 4.6)])
+    fake = fake_osrm(
+        [DIRECT, _osrm_route(_line(0.4), 260, 4.5), _osrm_route(_line(-0.4), 262, 4.6)]
+    )
     routes = routing.fetch_routes(ORIGIN, DESTINATION)
     assert [r.label for r in routes] == ["Primary", "Alternate A", "Alternate B"]
     assert fake.detour_calls == 0
 
 
 def test_shortfall_is_filled_with_distinct_detours(fake_osrm):
-    fake = fake_osrm([DIRECT], detours=[
-        _osrm_route(_line(0.4), 270, 4.8),
-        _osrm_route(_line(-0.4), 275, 5.0),
-    ])
+    fake = fake_osrm(
+        [DIRECT],
+        detours=[
+            _osrm_route(_line(0.4), 270, 4.8),
+            _osrm_route(_line(-0.4), 275, 5.0),
+        ],
+    )
     routes = routing.fetch_routes(ORIGIN, DESTINATION)
     assert len(routes) == 3
     assert [round(r.distance_miles) for r in routes] == [240, 270, 275]
@@ -89,21 +99,26 @@ def test_shortfall_is_filled_with_distinct_detours(fake_osrm):
 
 
 def test_unsuitable_detours_are_skipped(fake_osrm):
-    fake_osrm([DIRECT], detours=[
-        _osrm_route(_line(0.0), 241, 4.0),           # same road as the primary
-        _osrm_route(_line(0.4), 240 * 1.7, 6.0),     # far too long
-        _osrm_route(_line(0.45), 300, 4.0 * 1.7),    # far too slow
-        UpstreamError("timeout"),                    # provider hiccup
-        _osrm_route(_line(-0.5), 280, 5.2),          # good
-        _osrm_route(_line(0.5), 285, 5.4),           # good
-    ])
+    fake_osrm(
+        [DIRECT],
+        detours=[
+            _osrm_route(_line(0.0), 241, 4.0),  # same road as the primary
+            _osrm_route(_line(0.4), 240 * 1.7, 6.0),  # far too long
+            _osrm_route(_line(0.45), 300, 4.0 * 1.7),  # far too slow
+            UpstreamError("timeout"),  # provider hiccup
+            _osrm_route(_line(-0.5), 280, 5.2),  # good
+            _osrm_route(_line(0.5), 285, 5.4),  # good
+        ],
+    )
     routes = routing.fetch_routes(ORIGIN, DESTINATION)
     assert [round(r.distance_miles) for r in routes] == [240, 280, 285]
 
 
 def test_near_copy_provider_alternative_is_dropped(fake_osrm):
-    fake_osrm([DIRECT, _osrm_route(_line(0.001), 240.5, 4.0)],
-              detours=[_osrm_route(_line(0.4), 270, 4.8), _osrm_route(_line(-0.4), 275, 5.0)])
+    fake_osrm(
+        [DIRECT, _osrm_route(_line(0.001), 240.5, 4.0)],
+        detours=[_osrm_route(_line(0.4), 270, 4.8), _osrm_route(_line(-0.4), 275, 5.0)],
+    )
     routes = routing.fetch_routes(ORIGIN, DESTINATION)
     assert [round(r.distance_miles) for r in routes] == [240, 270, 275]
 

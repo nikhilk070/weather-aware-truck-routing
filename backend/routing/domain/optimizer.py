@@ -12,11 +12,11 @@ computed identically to how it would be if the user picked that time directly.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime, timedelta
-from typing import Callable
 
 from .geo import Checkpoint
-from .models import DepartureOption, DepartureOptimizer, WeatherSample
+from .models import DepartureOptimizer, DepartureOption, WeatherSample
 from .planner import build_route, eta_for
 
 # A sampler maps (checkpoint_index, arrival_time) -> the weather at that point.

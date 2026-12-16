@@ -19,7 +19,7 @@ the load adjustment has been applied.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum, IntEnum
+from enum import IntEnum, StrEnum
 
 
 class RiskLevel(IntEnum):
@@ -41,7 +41,7 @@ class RiskLevel(IntEnum):
         return _LABELS[self]
 
 
-_LABELS: dict["RiskLevel", str] = {
+_LABELS: dict[RiskLevel, str] = {
     RiskLevel.LOW: "Low",
     RiskLevel.MODERATE: "Moderate",
     RiskLevel.HIGH: "High",
@@ -50,7 +50,7 @@ _LABELS: dict["RiskLevel", str] = {
 }
 
 
-class Verdict(str, Enum):
+class Verdict(StrEnum):
     """A driver-facing go/no-go summary for a whole route.
 
     Derived purely from the route's mileage at each risk level, so the UI can
