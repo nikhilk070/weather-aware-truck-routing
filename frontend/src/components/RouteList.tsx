@@ -1,128 +1,123 @@
-import { formatDuration } from "../lib/format";
-import { RISK_COLOR, RISK_ORDER, VERDICT_COLOR } from "../lib/risk";
-import { useUnits } from "../lib/units";
+import { Route as RouteIcon, Info } from "lucide-react";
 import type { Plan, Route } from "../types";
-import { RiskTimeline } from "./RiskTimeline";
+import { formatHours, RISK_COLOR, RISK_ORDER } from "../lib/risk";
 
 interface Props {
   plan: Plan;
   selectedRoute: number | null;
   onSelect: (index: number) => void;
+  query?: string;
 }
 
-/** Stacked bar showing the mileage spent at each risk level. */
 function RiskBar({ route }: { route: Route }) {
   const s = route.summary;
   const segments: [string, number][] = [
-    ["Low", s.low_miles],
-    ["Moderate", s.moderate_miles],
-    ["High", s.high_miles],
-    ["Severe", s.severe_miles],
-    ["No Travel", s.no_travel_miles],
+    ["Low", s.low_miles], ["Moderate", s.moderate_miles], ["High", s.high_miles],
+    ["Severe", s.severe_miles], ["No Travel", s.no_travel_miles],
   ];
   const total = s.total_miles || 1;
+  const breakdown = segments.filter(([, m]) => m > 0).map(([l, m]) => `${l} ${m.toFixed(0)} mi`).join(", ");
   return (
-    <div className="riskbar" role="img" aria-label="Risk breakdown by mileage">
-      {segments.map(([label, miles]) =>
-        miles > 0 ? (
-          <span
-            key={label}
-            className="riskbar__seg"
-            style={{
-              width: `${(miles / total) * 100}%`,
-              background: RISK_COLOR[label as keyof typeof RISK_COLOR],
-            }}
-            title={`${label}: ${miles.toFixed(0)} mi`}
-          />
-        ) : null,
-      )}
+    <div className="riskbar-wrap">
+      <div className="riskbar" role="img" aria-label={`Risk breakdown by mileage: ${breakdown || "no data"}`}>
+        {segments.map(([label, miles]) =>
+          miles > 0 ? (
+            <span key={label} className="riskbar__seg"
+              style={{ width: `${(miles / total) * 100}%`, background: RISK_COLOR[label as keyof typeof RISK_COLOR] }}
+              title={`${label}: ${miles.toFixed(0)} mi`} />
+          ) : null,
+        )}
+      </div>
+      <span className="riskbar__caption">Miles by risk level</span>
     </div>
   );
 }
 
-function Metric({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div className={`metric${warn ? " metric--warn" : ""}`}>
-      <span className="metric__value">{value}</span>
-      <span className="metric__label">{label}</span>
+    <div className="mini-stat">
+      <span className="mini-stat__label">{label}</span>
+      <strong>{value}</strong>
+      <span className="mini-stat__sub">{sub}</span>
     </div>
   );
 }
 
-export function RouteList({ plan, selectedRoute, onSelect }: Props) {
-  const units = useUnits();
+export function RouteList({ plan, selectedRoute, onSelect, query = "" }: Props) {
+  const q = query.trim().toLowerCase();
+  const routes = plan.routes.filter(
+    (r) => !q || r.label.toLowerCase().includes(q) || plan.origin.label.toLowerCase().includes(q) || plan.destination.label.toLowerCase().includes(q),
+  );
+
   return (
-    <section className="routes">
-      <h2 className="routes__title">
-        {plan.routes.length} route{plan.routes.length === 1 ? "" : "s"} found
-      </h2>
-      {plan.routes.map((route) => {
+    <section className="routes" aria-label="Route options">
+      {routes.length === 0 && <p className="routes__empty">No routes match “{query}”.</p>}
+      {routes.map((route) => {
         const selected = route.index === selectedRoute;
         const s = route.summary;
+        const eta = new Date(new Date(plan.departure).getTime() + s.travel_time_seconds * 1000).toISOString();
         return (
-          <div
+          <article
             key={route.index}
-            className={`routecard${selected ? " routecard--selected" : ""}${
-              route.is_recommended ? " routecard--recommended" : ""
-            }`}
+            className={`decision-card${route.is_recommended ? " decision-card--highlight" : ""}${selected ? " is-selected" : ""}`}
           >
-            <button
-              className="routecard__main"
-              onClick={() => onSelect(route.index)}
-              aria-pressed={selected}
-            >
-              <div className="routecard__head">
-                <span className="routecard__label">{route.label}</span>
-                <span className="routecard__badges">
-                  <span className="pill" style={{ background: VERDICT_COLOR[s.verdict] }}>
-                    {s.verdict}
-                  </span>
-                  {route.is_recommended && (
-                    <span className="badge badge--recommended">★ Recommended</span>
-                  )}
-                </span>
-              </div>
+            <div className="decision-card__meta">
+              <span className="agent-label"><span aria-hidden><RouteIcon size={14}/></span> Route agent · just now</span>
+              <span className="decision-card__due">
+                {route.is_recommended ? "Safest pick" : `Worst: ${s.worst_risk}`}
+              </span>
+            </div>
+            <h3 className="decision-card__title">
+              {route.is_recommended ? `Take ${route.label}` : route.label}
+              {selected && <span className="viewing-pill">Viewing</span>}
+            </h3>
 
-              <div className="routecard__metrics">
-                <Metric label="Distance" value={units.distanceStr(s.total_miles)} />
-                <Metric label="Travel time" value={formatDuration(s.travel_time_seconds)} />
-                <Metric
-                  label="Severe"
-                  value={units.distanceStr(s.severe_miles)}
-                  warn={s.severe_miles > 0}
-                />
-                <Metric label="High" value={units.distanceStr(s.high_miles)} warn={s.high_miles > 0} />
-              </div>
+            <div className="mini-stats">
+              <Stat label="ETA" value={new Date(eta).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })} sub={formatHours(s.travel_time_seconds)} />
+              <Stat label="Distance" value={`${s.total_miles.toFixed(0)} mi`} sub={`${route.checkpoints.length} checkpoints`} />
+              <Stat label="Severe" value={`${s.severe_miles.toFixed(0)} mi`} sub={`avg risk ${s.average_risk.toFixed(2)}`} />
+            </div>
 
-              <RiskBar route={route} />
+            <RiskBar route={route} />
 
-              <div className="routecard__foot">
-                <span>Avg risk {s.average_risk.toFixed(2)}</span>
-                <span className="routecard__worst" style={{ color: RISK_COLOR[s.worst_risk] }}>
-                  Worst: {s.worst_risk}
-                </span>
-              </div>
-            </button>
+            <p className="decision-card__note">
+              <span aria-hidden><Info size={12}/></span>{" "}
+              {s.no_travel_miles > 0
+                ? `${s.no_travel_miles.toFixed(0)} mi flagged No Travel for this load.`
+                : s.severe_miles > 0
+                  ? `${s.severe_miles.toFixed(0)} severe mi, ${s.high_miles.toFixed(0)} high mi along this route.`
+                  : "No severe weather on this route."}
+            </p>
 
-            {selected && <RiskTimeline route={route} />}
-
-            {s.no_travel_miles > 0 && (
-              <div className="routecard__notravel">
-                ⚠ {units.distanceStr(s.no_travel_miles)} flagged <strong>No Travel</strong> for this
-                load
-              </div>
-            )}
-          </div>
+            <div className="decision-card__actions">
+              <span className="text-links">
+                <button type="button" onClick={() => onSelect(route.index)}>Review</button>
+                <span aria-hidden>·</span>
+                <button type="button" onClick={() => document.querySelector(".decision-card--trip")?.scrollIntoView({ behavior: "smooth" })}>Edit</button>
+              </span>
+              <button
+                type="button"
+                className={`btn btn--black btn--pill${selected ? " is-selected" : ""}`}
+                onClick={() => onSelect(route.index)}
+                aria-pressed={selected}
+              >
+                {selected ? "Selected" : "Use this route"}
+              </button>
+            </div>
+          </article>
         );
       })}
 
       <div className="legend">
-        {RISK_ORDER.map((label) => (
-          <span key={label} className="legend__item">
-            <span className="legend__swatch" style={{ background: RISK_COLOR[label] }} />
-            {label}
-          </span>
-        ))}
+        <h3 className="legend__title">Risk legend</h3>
+        <div className="legend__items">
+          {RISK_ORDER.map((label) => (
+            <span key={label} className="legend__item">
+              <span className="legend__swatch" style={{ background: RISK_COLOR[label] }} />
+              {label}
+            </span>
+          ))}
+        </div>
       </div>
     </section>
   );

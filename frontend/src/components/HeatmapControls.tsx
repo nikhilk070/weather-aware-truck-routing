@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Heatmap } from "../types";
 
 export type HeatmapMetric = "risk" | "wind" | "precip";
@@ -27,7 +28,7 @@ function forecastLabel(baseTime: string, hour: number): string {
   });
 }
 
-/** Floating glass panel over the map: heatmap toggle, metric, and 0–48h slider. */
+/** Floating panel over the map: heatmap toggle, metric, and 0–48h slider. */
 export function HeatmapControls({
   heatmap,
   heatmapOn,
@@ -37,29 +38,47 @@ export function HeatmapControls({
   forecastHour,
   onForecastHour,
 }: Props) {
-  return (
-    <div className="hmap">
-      <div className="hmap__row">
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={heatmapOn}
-            onChange={(e) => onToggle(e.target.checked)}
-          />
-          <span>Weather heatmap</span>
-        </label>
+  const horizon = heatmap.horizon_hours;
+  const fill = horizon > 0 ? (forecastHour / horizon) * 100 : 0;
 
-        <div className="segmented" role="group" aria-label="Heatmap metric">
-          {METRICS.map((m) => (
-            <button
-              key={m.key}
-              className={`segmented__btn${metric === m.key ? " is-active" : ""}`}
-              onClick={() => onMetric(m.key)}
-              disabled={!heatmapOn}
-            >
-              {m.label}
-            </button>
-          ))}
+  return (
+    <div className={`hmap${heatmapOn ? "" : " hmap--off"}`}>
+      <div className="hmap__row">
+        <div className="hmap__title-block">
+          <span className="hmap__title">Weather heatmap</span>
+          <span className="hmap__sub">
+            {heatmapOn ? `Showing ${METRICS.find((m) => m.key === metric)?.label.toLowerCase()}` : "Layer hidden"}
+          </span>
+        </div>
+
+        <div className="hmap__controls">
+          <div className="segmented" role="group" aria-label="Heatmap metric">
+            {METRICS.map((m) => (
+              <button
+                key={m.key}
+                type="button"
+                className={`segmented__btn${metric === m.key ? " is-active" : ""}`}
+                onClick={() => onMetric(m.key)}
+                disabled={!heatmapOn}
+                aria-pressed={metric === m.key}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={heatmapOn}
+              onChange={(e) => onToggle(e.target.checked)}
+              aria-label="Toggle weather heatmap"
+            />
+            <span className="switch__track" aria-hidden>
+              <span className="switch__thumb" />
+            </span>
+            <span className="switch__label">{heatmapOn ? "On" : "Off"}</span>
+          </label>
         </div>
       </div>
 
@@ -73,17 +92,18 @@ export function HeatmapControls({
         <input
           type="range"
           min={0}
-          max={heatmap.horizon_hours}
+          max={horizon}
           step={1}
           value={forecastHour}
           onChange={(e) => onForecastHour(Number(e.target.value))}
           disabled={!heatmapOn}
           aria-label="Forecast hour offset"
+          style={{ "--fill": `${fill}%` } as CSSProperties}
         />
-        <div className="hmap__ticks">
+        <div className="hmap__ticks" aria-hidden>
           <span>Now</span>
-          <span>+24h</span>
-          <span>+48h</span>
+          <span>+{Math.round(horizon / 2)}h</span>
+          <span>+{horizon}h</span>
         </div>
       </div>
     </div>

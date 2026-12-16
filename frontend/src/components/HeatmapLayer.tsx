@@ -1,6 +1,6 @@
 import L from "leaflet";
 import "leaflet.heat";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useMap } from "react-leaflet";
 import type { Heatmap } from "../types";
 import type { HeatmapMetric } from "./HeatmapControls";
@@ -16,20 +16,33 @@ interface Props {
 const CEIL: Record<HeatmapMetric, number> = { risk: 4, wind: 60, precip: 1 };
 
 const GRADIENT = {
-  0.0: "#2a9d8f",
-  0.25: "#e9c46a",
-  0.5: "#f4a261",
-  0.75: "#e63946",
-  1.0: "#7209b7",
+  0.0: "#0f766e",
+  0.25: "#eab308",
+  0.5: "#ea580c",
+  0.75: "#dc2626",
+  1.0: "#7c3aed",
 };
+
+/** The slice of leaflet.heat's runtime API this component uses. */
+interface HeatLayer extends L.Layer {
+  setLatLngs(points: [number, number, number][]): HeatLayer;
+}
+type HeatLayerFactory = (
+  points: [number, number, number][],
+  options: Record<string, unknown>,
+) => HeatLayer;
 
 /**
  * Renders the weather heatmap via leaflet.heat. The full 0..48h cube is already
- * in memory, so changing the forecast hour only re-points the existing layer —
- * no network round-trip — which keeps the slider smooth.
+ * in memory, so changing the forecast hour or metric only re-points the one
+ * existing layer: no network round-trip and no layer re-creation, which keeps
+ * the slider smooth. (Re-creating the layer re-appended its canvas above the
+ * route canvas, so the heat covered the routes after the first slider move;
+ * features.css also pins the heat canvas beneath the vector layers.)
  */
 export function HeatmapLayer({ heatmap, metric, hour, visible }: Props) {
   const map = useMap();
+  const layerRef = useRef<HeatLayer | null>(null);
 
   const points = useMemo<[number, number, number][]>(() => {
     const ceil = CEIL[metric];
@@ -45,22 +58,41 @@ export function HeatmapLayer({ heatmap, metric, hour, visible }: Props) {
     });
   }, [heatmap, metric, hour]);
 
+  // Latest points, read when the layer is (re)created.
+  const pointsRef = useRef(points);
+  pointsRef.current = points;
+  // Points the live layer is currently drawing.
+  const drawnRef = useRef<[number, number, number][] | null>(null);
+
   useEffect(() => {
     if (!visible) return;
-    // @ts-expect-error leaflet.heat augments L at runtime.
-    const layer = L.heatLayer(points, {
+    const heatLayer = (L as unknown as { heatLayer: HeatLayerFactory }).heatLayer;
+    const layer = heatLayer(pointsRef.current, {
       radius: 28,
       blur: 22,
       max: 1.0,
-      maxZoom: 12,
-      minOpacity: 0.35,
+      maxZoom: 7,
+      minOpacity: 0.2,
       gradient: GRADIENT,
     });
     layer.addTo(map);
+    layerRef.current = layer;
+    drawnRef.current = pointsRef.current;
     return () => {
+      // leaflet.heat redraws on the next animation frame; a frame still queued
+      // when the layer leaves the map would run against a null map.
+      const queued = (layer as unknown as { _frame?: number | null })._frame;
+      if (queued) L.Util.cancelAnimFrame(queued);
       map.removeLayer(layer);
+      layerRef.current = null;
     };
-  }, [map, points, visible]);
+  }, [map, visible]);
+
+  useEffect(() => {
+    if (!layerRef.current || drawnRef.current === points) return;
+    drawnRef.current = points;
+    layerRef.current.setLatLngs(points);
+  }, [points]);
 
   return null;
 }

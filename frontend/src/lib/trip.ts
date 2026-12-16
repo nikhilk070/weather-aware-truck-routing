@@ -9,6 +9,38 @@ export interface TripInput {
   sample_interval_miles: PlanRequest["sample_interval_miles"];
 }
 
+const INTERVALS: PlanRequest["sample_interval_miles"][] = [10, 25, 50];
+
+/** Departure two hours from now on the hour, the planner's default. */
+export function defaultDeparture(now = new Date()): string {
+  const d = new Date(now);
+  d.setHours(d.getHours() + 2, 0, 0, 0);
+  return d.toISOString();
+}
+
+/** The sample trip the planner opens with (matches the offline sample plan). */
+export function defaultTrip(now = new Date()): TripInput {
+  return {
+    origin: "Fort Worth, TX",
+    destination: "Austin, TX",
+    departure: defaultDeparture(now),
+    load_lb: 41200,
+    sample_interval_miles: 25,
+  };
+}
+
+/** Build the API request body for a trip. */
+export function toPlanRequest(t: TripInput): PlanRequest {
+  return {
+    origin: t.origin.trim(),
+    destination: t.destination.trim(),
+    departure: t.departure,
+    load_lb: t.load_lb,
+    sample_interval_miles: t.sample_interval_miles,
+    heatmap_hours: 48,
+  };
+}
+
 // ---- Shareable URLs -------------------------------------------------------
 
 /** Encode a trip into URL query params so a plan can be bookmarked/shared. */
@@ -23,26 +55,42 @@ export function tripToQuery(t: TripInput): string {
   return p.toString();
 }
 
-/** Parse a trip from the current URL, or null if it isn't fully specified. */
-export function tripFromQuery(search: string): TripInput | null {
+/**
+ * Parse a trip from a URL query string, or null if it isn't fully specified.
+ * Malformed values fall back to defaults rather than producing a request the
+ * backend would reject.
+ */
+export function tripFromQuery(search: string, now = new Date()): TripInput | null {
   const p = new URLSearchParams(search);
-  const origin = p.get("o");
-  const destination = p.get("d");
+  const origin = p.get("o")?.trim();
+  const destination = p.get("d")?.trim();
   if (!origin || !destination) return null;
+  const departure = p.get("t");
+  const validDeparture = departure && !Number.isNaN(Date.parse(departure));
+  const load = Number(p.get("w"));
   const interval = Number(p.get("s")) as PlanRequest["sample_interval_miles"];
   return {
     origin,
     destination,
-    departure: p.get("t") || new Date().toISOString(),
-    load_lb: Number(p.get("w")) || 0,
-    sample_interval_miles: [10, 25, 50].includes(interval) ? interval : 25,
+    departure: validDeparture ? new Date(departure).toISOString() : defaultDeparture(now),
+    load_lb: Number.isFinite(load) && load >= 0 && load <= 200_000 ? load : 0,
+    sample_interval_miles: INTERVALS.includes(interval) ? interval : 25,
   };
 }
 
-/** Update the address bar without reloading (so the page is shareable). */
+/** Relative URL that opens the planner on this trip. */
+export function tripPath(t: TripInput, pathname = window.location.pathname): string {
+  return `${pathname}?${tripToQuery(t)}#planner`;
+}
+
+/** Update the address bar without reloading, so the current plan is shareable. */
 export function syncUrl(t: TripInput): void {
-  const url = `${window.location.pathname}?${tripToQuery(t)}`;
-  window.history.replaceState(null, "", url);
+  window.history.replaceState(null, "", tripPath(t));
+}
+
+/** Absolute link to share a planned trip. */
+export function shareUrl(t: TripInput): string {
+  return `${window.location.origin}${tripPath(t)}`;
 }
 
 // ---- Recent trips (localStorage) ------------------------------------------
@@ -50,10 +98,23 @@ export function syncUrl(t: TripInput): void {
 const RECENTS_KEY = "watr.recents";
 const MAX_RECENTS = 6;
 
+function isTrip(value: unknown): value is TripInput {
+  const t = value as TripInput;
+  return (
+    !!t &&
+    typeof t.origin === "string" &&
+    typeof t.destination === "string" &&
+    typeof t.departure === "string" &&
+    typeof t.load_lb === "number" &&
+    INTERVALS.includes(t.sample_interval_miles)
+  );
+}
+
 export function loadRecents(): TripInput[] {
   try {
     const raw = localStorage.getItem(RECENTS_KEY);
-    return raw ? (JSON.parse(raw) as TripInput[]) : [];
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter(isTrip).slice(0, MAX_RECENTS) : [];
   } catch {
     return [];
   }
@@ -66,7 +127,7 @@ export function pushRecent(trip: TripInput): TripInput[] {
   try {
     localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
   } catch {
-    /* ignore */
+    /* storage full or disabled: recents are a convenience only */
   }
   return next;
 }

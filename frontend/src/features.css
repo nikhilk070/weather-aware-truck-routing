@@ -1,0 +1,325 @@
+/*
+ * Route-planner features carried over from the original app (autocomplete,
+ * recents, share/print, go/no-go verdict, risk-by-distance chart, departure
+ * optimizer, print sheet). They're built only from the reference planner's
+ * own tokens and primitives (styles.css), so styles.css and command.css stay
+ * byte-identical to the Wayline reference.
+ */
+
+/* ---------- Map layer order ----------
+ * The overlay pane holds the demo basemap image, the heat canvas and the
+ * vector (routes, checkpoints) canvas. leaflet.heat appends its canvas on
+ * every add, so a re-added heat layer would paint over the routes. Pin the
+ * order: basemap image, then heat, then vectors, whatever the insertion order. */
+.leaflet-overlay-pane > .leaflet-heatmap-layer {
+  z-index: 1;
+}
+.leaflet-overlay-pane > canvas:not(.leaflet-heatmap-layer),
+.leaflet-overlay-pane > svg {
+  z-index: 2;
+}
+
+/* ---------- Place autocomplete ---------- */
+.field--place {
+  position: relative;
+}
+.place-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  max-height: 248px;
+  overflow-y: auto;
+}
+.place-menu__opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 9px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--ink);
+  cursor: pointer;
+}
+.place-menu__opt svg {
+  flex: 0 0 auto;
+  color: var(--ink-3);
+}
+.place-menu__opt span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.place-menu__opt.is-active {
+  background: var(--surface-2);
+}
+.place-menu__opt--locate,
+.place-menu__opt--locate svg {
+  color: var(--orange);
+}
+
+/* ---------- Recent trips ---------- */
+.recents {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.recents .filter-pill {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.filter-pill:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ---------- Topbar tools (share, print) ---------- */
+.topbar__tools {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+.topbar__tools + .search {
+  margin-left: 0;
+}
+.icon-btn:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+/* ---------- Loading overlay cancel ---------- */
+.map-loading__cancel {
+  padding: 4px 11px;
+  font-size: 12px;
+}
+
+/* ---------- Go / no-go verdict ---------- */
+.verdict-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 13px;
+}
+.verdict-row__icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  flex: 0 0 28px;
+}
+.verdict-row__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.verdict-row__label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.verdict-row__body strong {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.verdict-row__msg {
+  font-size: 12px;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+/* ---------- Risk along route (column chart) ---------- */
+.riskline,
+.optimizer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.riskline__plot {
+  position: relative;
+  height: 40px;
+  border-bottom: 1px solid var(--border);
+}
+.riskline__col {
+  position: absolute;
+  bottom: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 1px; /* 2px surface gap between adjacent columns */
+  cursor: default;
+  outline: none;
+}
+.riskline__col i {
+  display: block;
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  transition: opacity 0.15s;
+}
+.riskline__col.is-dim i {
+  opacity: 0.4;
+}
+.riskline__col:focus-visible i {
+  outline: 2px solid var(--orange);
+  outline-offset: 1px;
+}
+.riskline__axis,
+.optimizer__axis {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.riskline__scale {
+  display: inline-flex;
+  gap: 3px;
+}
+.riskline__scale span {
+  width: 14px;
+  height: 6px;
+  border-radius: 2px;
+}
+.riskline__readout b,
+.optimizer__readout b {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* ---------- Best time to leave (departure optimizer) ---------- */
+.optimizer__advice {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.optimizer__advice b {
+  color: var(--ink);
+}
+.optimizer__chart {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 46px;
+  border-bottom: 1px solid var(--border);
+}
+.optimizer__bar {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 4px 4px 0 0;
+}
+.optimizer__bar i {
+  display: block;
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  transition: filter 0.15s;
+}
+.optimizer__bar:hover i,
+.optimizer__bar:focus-visible i {
+  filter: brightness(1.15);
+}
+.optimizer__bar.is-best i {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--orange);
+}
+.optimizer__bar:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.optimizer__readout {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+/* ---------- Print trip sheet ---------- */
+.printsheet {
+  display: none;
+}
+@media print {
+  body {
+    background: #fff;
+  }
+  .app {
+    height: auto;
+    padding: 0;
+    background: #fff;
+  }
+  .app .shell {
+    display: none !important;
+  }
+  .printsheet {
+    display: block;
+    padding: 24px;
+    color: #000;
+    font-size: 12px;
+  }
+  .printsheet__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 2px solid #000;
+    padding-bottom: 8px;
+  }
+  .printsheet__head h1 {
+    font-size: 18px;
+    margin: 0;
+  }
+  .printsheet__verdict {
+    font-weight: 800;
+    font-size: 15px;
+  }
+  .printsheet__meta {
+    margin: 14px 0;
+    border-collapse: collapse;
+  }
+  .printsheet__meta th {
+    text-align: left;
+    padding: 3px 14px 3px 0;
+    color: #444;
+    vertical-align: top;
+    width: 90px;
+  }
+  .printsheet__cps {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .printsheet__cps th,
+  .printsheet__cps td {
+    border: 1px solid #999;
+    padding: 4px 7px;
+    text-align: left;
+  }
+  .printsheet__cps thead {
+    background: #eee;
+  }
+  .printsheet__foot {
+    margin-top: 14px;
+    font-size: 10px;
+    color: #666;
+  }
+}

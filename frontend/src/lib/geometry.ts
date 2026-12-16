@@ -44,9 +44,13 @@ export function buildColoredSegments(route: Route): ColoredSegment[] {
     cumulative.push(cumulative[i - 1] + haversineMi(geom[i - 1], geom[i]));
   }
 
+  // Scale geometry distances to the routing engine's road mileage.
+  const ratio = (route.summary.total_miles || cumulative[cumulative.length-1]) /
+    (cumulative[cumulative.length-1] || 1);
   // Colour each vertex by the nearest checkpoint (checkpoints are ordered).
   const cpMiles = checkpoints.map((c) => c.cumulative_miles);
   const colorAt = (dist: number): string => {
+    dist *= ratio;
     let best = 0;
     let bestDelta = Infinity;
     for (let k = 0; k < cpMiles.length; k++) {
@@ -66,9 +70,8 @@ export function buildColoredSegments(route: Route): ColoredSegment[] {
     if (color === current.color) {
       current.positions.push(geom[i]);
     } else {
-      current.positions.push(geom[i]); // close the gap
-      segments.push(current);
-      current = { positions: [geom[i]], color };
+      if(current.positions.length>1) segments.push(current);
+      current = { positions: [geom[i-1],geom[i]], color };
     }
   }
   segments.push(current);

@@ -124,6 +124,7 @@ export interface Plan {
 export interface Suggestion {
   query: string;
   label: string;
-  lat: number;
-  lng: number;
+  /** Null when the provider (Google autocomplete) returns text only. */
+  lat: number | null;
+  lng: number | null;
 }

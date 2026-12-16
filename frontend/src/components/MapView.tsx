@@ -1,67 +1,128 @@
 import L from "leaflet";
-import { useEffect, useMemo } from "react";
+import texas from "../assets/texas.webp";
+import { useEffect, useMemo, useState } from "react";
 import {
+  AttributionControl,
   CircleMarker,
   MapContainer,
   Polyline,
   Popup,
-  TileLayer,
+  ImageOverlay,
   Tooltip,
   useMap,
+  ZoomControl,
 } from "react-leaflet";
 import { buildColoredSegments } from "../lib/geometry";
-import { formatClock } from "../lib/format";
-import { RISK_COLOR } from "../lib/risk";
-import { useUnits } from "../lib/units";
+import { formatClock, RISK_COLOR } from "../lib/risk";
+import { shortPlace } from "../lib/place";
 import type { Checkpoint, Plan } from "../types";
+import { BaseTiles } from "./BaseTiles";
 import { HeatmapLayer } from "./HeatmapLayer";
 import type { HeatmapMetric } from "./HeatmapControls";
 
 interface Props {
+  demo: boolean;
   plan: Plan | null;
   selectedRoute: number | null;
   heatmapOn: boolean;
   metric: HeatmapMetric;
   forecastHour: number;
   loading: boolean;
+  /** Abort the in-flight plan request. */
+  onCancel?: () => void;
 }
 
 const US_CENTER: [number, number] = [39.5, -98.35];
 
 /** Imperatively fit the map to the active route (or whole plan) when it changes. */
-function FitBounds({ plan, selectedRoute }: { plan: Plan | null; selectedRoute: number | null }) {
+function FitBounds({
+  plan,
+  selectedRoute,
+}: {
+  plan: Plan | null;
+  selectedRoute: number | null;
+}) {
   const map = useMap();
   useEffect(() => {
     if (!plan) return;
     const route =
       plan.routes.find((r) => r.index === selectedRoute) ?? plan.routes[0];
     if (!route || route.geometry.length === 0) return;
-    const bounds = L.latLngBounds(route.geometry.map(([lat, lng]) => [lat, lng]));
-    map.fitBounds(bounds, { padding: [60, 60], animate: true });
+    const bounds = L.latLngBounds(
+      route.geometry.map(([lat, lng]) => [lat, lng]),
+    );
+    const fit = () => {
+      // Hidden container (e.g. print media hides the app): nothing to fit, and
+      // a 0x0 map would make the heat canvas redraw at zero size and throw.
+      const el = map.getContainer();
+      if (!el.clientWidth || !el.clientHeight) return;
+      map.invalidateSize({animate:false});
+      const narrow = window.innerWidth <= 640;
+      map.fitBounds(bounds, {
+      paddingTopLeft: [40, 95],
+      paddingBottomRight: [40, narrow ? 350 : Math.min(272, map.getSize().y * 0.44)],
+      animate: false,
+      maxZoom:14,
+    });
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
   }, [map, plan, selectedRoute]);
+  return null;
+}
+
+/**
+ * Leaflet centres a tooltip using its width when it opens. If Geist is still
+ * loading then, the fallback font's width is used and the label ends up off
+ * centre, so re-position open tooltips once web fonts finish loading.
+ */
+function RecenterTooltipsOnFontLoad() {
+  const map = useMap();
+  useEffect(() => {
+    const fonts = document.fonts;
+    if (!fonts) return;
+    let live = true;
+    const update = () => {
+      if (live) map.eachLayer((layer) => layer.getTooltip()?.update());
+    };
+    void fonts.ready.then(update);
+    fonts.addEventListener("loadingdone", update);
+    return () => {
+      live = false;
+      fonts.removeEventListener("loadingdone", update);
+    };
+  }, [map]);
   return null;
 }
 
 function CheckpointPopup({ cp }: { cp: Checkpoint }) {
   const w = cp.weather;
-  const units = useUnits();
   return (
     <Popup>
       <div className="cp-popup">
         <div className="cp-popup__head">
-          <span className="cp-popup__risk" style={{ background: RISK_COLOR[cp.risk] }}>
+          <span
+            className="cp-popup__risk"
+            style={{ background: RISK_COLOR[cp.risk] }}
+          >
             {cp.risk}
           </span>
           <span className="cp-popup__eta">{formatClock(cp.eta)}</span>
         </div>
-        <div className="cp-popup__miles">{units.distanceStr(cp.cumulative_miles)} from origin</div>
+        <div className="cp-popup__miles">
+          {cp.cumulative_miles.toFixed(0)} mi from origin
+        </div>
         {!w.available ? (
-          <p className="cp-popup__nodata">Forecast unavailable for this time.</p>
+          <p className="cp-popup__nodata">
+            Forecast unavailable for this time.
+          </p>
         ) : (
           <ul className="cp-popup__wx">
             <li>
               <span>Wind</span>
-              <b>{units.speedStr(w.wind_mph)}</b>
+              <b>{w.wind_mph.toFixed(0)} mph</b>
             </li>
             <li>
               <span>Rain</span>
@@ -74,7 +135,7 @@ function CheckpointPopup({ cp }: { cp: Checkpoint }) {
             {w.temperature_f !== null && (
               <li>
                 <span>Temp</span>
-                <b>{units.tempStr(w.temperature_f)}</b>
+                <b>{w.temperature_f.toFixed(0)}°F</b>
               </li>
             )}
           </ul>
@@ -95,7 +156,11 @@ export function MapView({
   metric,
   forecastHour,
   loading,
+  demo,
+  onCancel,
 }: Props) {
+  // Google's map credit is added to this control as the view moves.
+  const [attribution, setAttribution] = useState<L.Control.Attribution | null>(null);
   const selected = useMemo(
     () => plan?.routes.find((r) => r.index === selectedRoute) ?? null,
     [plan, selectedRoute],
@@ -110,15 +175,35 @@ export function MapView({
     <div className="map-wrap">
       <MapContainer
         center={US_CENTER}
-        zoom={5}
+        zoom={5} zoomSnap={0.25}
         className="map"
         scrollWheelZoom
         preferCanvas
+        attributionControl={false}
+        zoomControl={false}
       >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        <AttributionControl ref={setAttribution} prefix={false} position="bottomright" />
+        <ZoomControl position="bottomright" />
+        {demo ? (
+          <ImageOverlay
+            url={texas}
+            bounds={[
+              [
+                L.CRS.EPSG3857.pointToLatLng(L.point(57 * 256, 102 * 256), 8)
+                  .lat,
+                -99.84375,
+              ],
+              [
+                L.CRS.EPSG3857.pointToLatLng(L.point(61 * 256, 107 * 256), 8)
+                  .lat,
+                -94.21875,
+              ],
+            ]}
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · OpenFreeMap'
+          />
+        ) : (
+          <BaseTiles attribution={attribution} />
+        )}
 
         {plan && heatmapOn && (
           <HeatmapLayer
@@ -136,16 +221,41 @@ export function MapView({
             <Polyline
               key={`bg-${r.index}`}
               positions={r.geometry}
-              pathOptions={{ color: "#8a94a6", weight: 3, opacity: 0.45, dashArray: "4 6" }}
+              pathOptions={{
+                color: "#9aa3ad",
+                weight: 3,
+                opacity: 0.8,
+                dashArray: "2 7",
+                lineCap: "round",
+              }}
             />
           ))}
 
+        {/* Selected route: black casing (Wayline route line) under risk segments. */}
+        {selected && (
+          <Polyline
+            positions={selected.geometry}
+            pathOptions={{
+              color: "#111111",
+              weight: 8,
+              opacity: 0.92,
+              lineCap: "round",
+              lineJoin: "round",
+            }}
+          />
+        )}
         {/* Selected route: true geometry split into risk-coloured segments. */}
         {coloredSegments.map((seg, i) => (
           <Polyline
             key={`sel-${i}`}
             positions={seg.positions}
-            pathOptions={{ color: seg.color, weight: 6, opacity: 0.95 }}
+            pathOptions={{
+              color: seg.color,
+              weight: 4.5,
+              opacity: 0.97,
+              lineCap: "round",
+              lineJoin: "round",
+            }}
           />
         ))}
 
@@ -154,7 +264,7 @@ export function MapView({
           <CircleMarker
             key={cp.index}
             center={[cp.lat, cp.lng]}
-            radius={6}
+            radius={6.5}
             pathOptions={{
               color: "#ffffff",
               weight: 2,
@@ -172,43 +282,90 @@ export function MapView({
             <CircleMarker
               center={[plan.origin.lat, plan.origin.lng]}
               radius={9}
-              pathOptions={{ color: "#0b132b", weight: 3, fillColor: "#3a86ff", fillOpacity: 1 }}
+              pathOptions={{
+                color: "#ffffff",
+                weight: 3,
+                fillColor: "#111111",
+                fillOpacity: 1,
+              }}
             >
               <Tooltip permanent direction="top" offset={[0, -8]}>
-                Origin
+                {shortPlace(plan.origin.label)}
               </Tooltip>
             </CircleMarker>
             <CircleMarker
               center={[plan.destination.lat, plan.destination.lng]}
               radius={9}
-              pathOptions={{ color: "#0b132b", weight: 3, fillColor: "#0b132b", fillOpacity: 1 }}
+              pathOptions={{
+                color: "#ffffff",
+                weight: 3,
+                fillColor: "#f4530a",
+                fillOpacity: 1,
+              }}
             >
               <Tooltip permanent direction="top" offset={[0, -8]}>
-                Destination
+                {shortPlace(plan.destination.label)}
               </Tooltip>
             </CircleMarker>
           </>
         )}
 
         <FitBounds plan={plan} selectedRoute={selectedRoute} />
+        <RecenterTooltipsOnFontLoad />
       </MapContainer>
 
+      {demo && (
+        <div className="sample-warning">
+          Illustrative routes & weather · Not for navigation
+        </div>
+      )}
       {!plan && !loading && (
         <div className="map-empty">
-          <div>
-            <h3>Plan a trip to see routes</h3>
+          <div className="map-empty__card">
+            <svg className="map-empty__icon" viewBox="0 0 48 48" aria-hidden>
+              <path
+                d="M9 38c9 0 7.5-16 16-16h6"
+                fill="none"
+                stroke="#f4530a"
+                strokeWidth="3.4"
+                strokeLinecap="round"
+                strokeDasharray="0.5 6"
+              />
+              <circle cx="9" cy="38" r="4.5" fill="#111111" />
+              <path d="M31 15h6.4l3 5v6.5H31z" fill="#111111" />
+              <rect
+                x="26"
+                y="19.5"
+                width="5.5"
+                height="7"
+                rx="1"
+                fill="#d8dce2"
+              />
+              <circle cx="32.5" cy="29.5" r="3.2" fill="#111111" />
+              <circle cx="39" cy="29.5" r="3.2" fill="#111111" />
+            </svg>
+            <h3>No route planned yet</h3>
             <p>
-              Enter an origin, destination, departure time, and load weight. We’ll sample the
-              weather along each route and recommend the safest one.
+              Set the origin, destination, departure, and load on the left.
+              Weather is sampled along every route and the safest one is
+              recommended.
             </p>
+            <span className="map-empty__hint">
+              Sample trip from Fort Worth to Austin
+            </span>
           </div>
         </div>
       )}
 
       {loading && (
-        <div className="map-loading">
+        <div className="map-loading" role="status">
           <div className="spinner" aria-hidden />
-          <span>Routing & sampling weather…</span>
+          <span>Routing and sampling weather along each route…</span>
+          {onCancel && (
+            <button type="button" className="btn btn--outline map-loading__cancel" onClick={onCancel}>
+              Cancel
+            </button>
+          )}
         </div>
       )}
     </div>

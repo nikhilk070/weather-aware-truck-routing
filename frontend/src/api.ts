@@ -25,13 +25,43 @@ export async function fetchPlan(req: PlanRequest, signal?: AbortSignal): Promise
   }
 
   if (!resp.ok) {
-    const detail = await resp
-      .json()
-      .then((d) => d.detail || d.error || JSON.stringify(d))
-      .catch(() => resp.statusText);
-    throw new ApiError(String(detail), resp.status);
+    const body: unknown = await resp.json().catch(() => null);
+    throw new ApiError(describeError(body, resp), resp.status);
   }
-  return (await resp.json()) as Plan;
+  try {
+    return (await resp.json()) as Plan;
+  } catch {
+    throw new ApiError("The planning service sent an unreadable response.", resp.status);
+  }
+}
+
+/**
+ * Turn an error body into one readable sentence: DRF `{"detail": ...}`, our
+ * `{"error": ...}`, or field validation errors `{"origin": ["..."]}`.
+ */
+export function describeError(body: unknown, resp: Pick<Response, "status" | "statusText">): string {
+  const fallback = `The planning service returned an error (${resp.status}${
+    resp.statusText ? ` ${resp.statusText}` : ""
+  }).`;
+  if (!body || typeof body !== "object") return fallback;
+  const record = body as Record<string, unknown>;
+  for (const key of ["detail", "error"]) {
+    if (typeof record[key] === "string" && record[key]) return sentence(record[key] as string);
+  }
+  const fields = Object.entries(record)
+    .map(([field, value]) => {
+      const msg = Array.isArray(value) ? value.join(" ") : typeof value === "string" ? value : "";
+      if (!msg) return "";
+      const name = field === "non_field_errors" ? "" : `${field.replace(/_/g, " ")}: `;
+      return sentence(`${name}${msg}`);
+    })
+    .filter(Boolean);
+  return fields.length ? fields.join(" ") : fallback;
+}
+
+function sentence(text: string): string {
+  const t = text.trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 /** Autocomplete suggestions for a partial place query. Fails soft to []. */
