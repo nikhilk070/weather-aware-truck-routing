@@ -1993,3 +1993,186 @@
 }
 .review footer {position:sticky;bottom:-22px;background:white;padding-block:12px 20px;margin-bottom:-20px;box-shadow:0 -8px 12px #ffffffed}
 .compact .review footer{bottom:-16px;margin-bottom:-16px}
+
+/* --- Show what the dispatcher needs now, the rest on request -------------
+   .tidy is the interactive workspace (the replay keeps the full layout).
+   Other trucks are dots until hovered or filtered, the driver card opens
+   from the T-214 marker, the closure note from its icon, the fleet numbers
+   from the summary pill. */
+.tidy .world .unit.quiet {
+  width: 12px;
+  height: 12px;
+  border: 2px solid white;
+  transition:
+    width 0.18s,
+    height 0.18s,
+    transform 0.18s;
+}
+.tidy .world .unit.quiet:after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+}
+.tidy .world .unit.quiet svg {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.tidy .world .unit.quiet.Stopped {
+  border-color: #6b7177;
+}
+.tidy .world .unit.quiet.At {
+  background: var(--hot);
+  border-color: white;
+  box-shadow:
+    0 0 0 5px #ff610e21,
+    0 4px 14px #ed671628;
+}
+.tidy .world .unit.quiet:is(:hover, :focus-visible) {
+  width: 32px;
+  height: 32px;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+.tidy .world .unit.quiet.At:is(:hover, :focus-visible) {
+  background: white;
+  border: 1px solid currentColor;
+}
+.tidy .world .unit.quiet:is(:hover, :focus-visible) svg {
+  opacity: 1;
+}
+.tidy .world .unit.cluster.quiet {
+  width: 26px;
+  height: 26px;
+  font-size: 11px;
+}
+.tidy .world .unit.cluster.quiet:is(:hover, :focus-visible) {
+  width: 34px;
+  height: 34px;
+}
+.tidy .world .pin:not(:hover, :focus-visible) small {
+  display: none;
+}
+.tidy .world .pin:not(:hover, :focus-visible) span {
+  top: -6px;
+}
+.tidy .world .bubble {
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 6px;
+  transition:
+    opacity 0.16s,
+    translate 0.16s,
+    visibility 0s 0.35s;
+}
+.tidy .world .unit.primary:is(:hover, :focus-visible) ~ .bubble,
+.tidy .world .bubble:is(:hover, :focus-visible) {
+  opacity: 1;
+  visibility: visible;
+  translate: 0;
+  transition-delay: 0s;
+  z-index: 4;
+}
+.tidy .world .incident {
+  padding: 6px;
+  gap: 0;
+  transition:
+    padding 0.18s,
+    gap 0.18s;
+}
+.tidy .world .incident > span {
+  display: block;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    max-width 0.22s,
+    opacity 0.16s;
+}
+.tidy .world .incident:is(:hover, :focus-visible) {
+  padding: 10px 12px;
+  gap: 10px;
+  z-index: 4;
+}
+.tidy .world .incident:is(:hover, :focus-visible) > span {
+  max-width: 260px;
+  opacity: 1;
+}
+.map-stage .summary {
+  position: absolute;
+  left: 5px;
+  bottom: 0;
+  z-index: 3;
+  height: 40px;
+  padding: 0 14px;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.map-stage .summary b {
+  color: var(--dark);
+  font-weight: 600;
+}
+.map-stage .summary b.hot {
+  color: var(--hot);
+}
+.map-stage .summary span {
+  color: var(--quiet);
+}
+.map-stage .summary svg {
+  width: 14px;
+  height: 14px;
+}
+.compact .map-stage .summary {
+  left: 0;
+}
+.map-stage.tidy .stats {
+  bottom: 50px;
+  animation: appear 0.24s both;
+}
+.map-stage.tidy .stats button.paper {
+  height: auto;
+}
+.map-stage.tidy .map-zoom {
+  bottom: 0;
+}
+.map-stage.tidy.stats-open .map-zoom {
+  bottom: 168px;
+}
+@container (height < 480px) {
+  .map-stage .summary {
+    display: none;
+  }
+}
+.choice.folded {
+  padding-block: 13px;
+  box-shadow: none;
+}
+.choice.priority.folded {
+  box-shadow: 0 0 0 4px #fff1e8;
+}
+.choice.folded h3 {
+  margin: 8px 0 0;
+}
+.fleet .unfold {
+  width: 100%;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  font-weight: inherit;
+}
+.fleet .unfold svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--quiet);
+}
+.today.foldable .unfold {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--quiet);
+}
+.today.foldable .unfold:hover {
+  color: #df5307;
+}

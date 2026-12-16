@@ -25,13 +25,24 @@ export function Decisions({
   decide,
   handled,
   reset,
-}: { pending: number[]; handled: number; reset: () => void } & Actions) {
+  expandAll = false,
+}: {
+  pending: number[];
+  handled: number;
+  reset: () => void;
+  /** Show every card in full (the replay); otherwise one card is open. */
+  expandAll?: boolean;
+} & Actions) {
   const [group, setGroup] = useState("All"),
-    [sort, setSort] = useState(false);
+    [sort, setSort] = useState(false),
+    [chosen, choose] = useState<number | null>(null);
   const inGroup = (g: string) =>
     pending.filter((i) => g === "All" || cards[i].group === g);
   const visible = inGroup(group);
   if (sort) visible.reverse();
+  // The card you opened stays open; once it is decided, the next one opens.
+  const shown =
+    chosen !== null && visible.includes(chosen) ? chosen : visible[0];
   return (
     <section className="requests paper">
       <div className="line">
@@ -69,9 +80,14 @@ export function Decisions({
         )}
         {visible.map((i) => {
           const c = cards[i];
+          const folded = !expandAll && i !== shown;
           return (
             <article
-              className={"choice " + (i === 0 ? "priority" : "")}
+              className={
+                "choice" +
+                (i === 0 ? " priority" : "") +
+                (folded ? " folded" : "")
+              }
               key={i}
             >
               <div className="agent-row">
@@ -85,20 +101,35 @@ export function Decisions({
                   </time>
                 )}
               </div>
-              <h3>{c.title}</h3>
-              <Metrics id={i} />
-              <div className="reason">
-                <Brain />
-                {c.note}
-              </div>
-              <footer>
-                <button onClick={() => review(i)}>Review</button>·
-                <button onClick={() => review(i, true)}>Edit</button>
-                <button className="black" onClick={() => decide(i, true)}>
-                  <Check />
-                  {c.action}
-                </button>
-              </footer>
+              {folded ? (
+                <h3>
+                  <button
+                    className="unfold"
+                    aria-expanded="false"
+                    onClick={() => choose(i)}
+                  >
+                    {c.title}
+                    <ChevronDown />
+                  </button>
+                </h3>
+              ) : (
+                <>
+                  <h3>{c.title}</h3>
+                  <Metrics id={i} />
+                  <div className="reason">
+                    <Brain />
+                    {c.note}
+                  </div>
+                  <footer>
+                    <button onClick={() => review(i)}>Review</button>·
+                    <button onClick={() => review(i, true)}>Edit</button>
+                    <button className="black" onClick={() => decide(i, true)}>
+                      <Check />
+                      {c.action}
+                    </button>
+                  </footer>
+                </>
+              )}
             </article>
           );
         })}

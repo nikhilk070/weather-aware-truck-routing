@@ -50,6 +50,7 @@ export default function Planner({ back, active, initialTrip = null }: PlannerPro
   const [metric, setMetric] = useState<HeatmapMetric>("risk");
   const [forecastHour, setForecastHour] = useState(0);
   const [query, setQuery] = useState("");
+  const [fitRequest, setFitRequest] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
 
   const handlePlan = useCallback(async (t: TripInput) => {
@@ -133,6 +134,31 @@ export default function Planner({ back, active, initialTrip = null }: PlannerPro
     },
     [plannedTrip, trip, handlePlan],
   );
+
+  /** Route card "Review": select it and move to its detail panel. */
+  const reviewRoute = useCallback((index: number) => {
+    setSelectedRoute(index);
+    requestAnimationFrame(() => {
+      const detail = document.querySelector<HTMLElement>(".detail");
+      detail?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      detail?.focus({ preventScroll: true });
+    });
+  }, []);
+
+  /** Route card "Edit": back to the trip form, ready to type. */
+  const editTrip = useCallback(() => {
+    const form = document.querySelector<HTMLElement>(".decision-card--trip");
+    form?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    form?.querySelector("input")?.focus({ preventScroll: true });
+  }, []);
+
+  /** "View on map": fit the map to the selected route again. */
+  const viewOnMap = useCallback(() => {
+    setFitRequest((n) => n + 1);
+    document
+      .querySelector(".stage")
+      ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, []);
 
   const copyShareLink = useCallback(async () => {
     if (!plannedTrip) return;
@@ -372,6 +398,8 @@ export default function Planner({ back, active, initialTrip = null }: PlannerPro
                     setSelectedRoute(i);
                     if (window.innerWidth <= 1150) document.querySelector(".stage")?.scrollIntoView({behavior:"smooth"});
                   }}
+                  onReview={reviewRoute}
+                  onEdit={editTrip}
                   query={query}
                 />
               )}
@@ -386,6 +414,7 @@ export default function Planner({ back, active, initialTrip = null }: PlannerPro
                 forecastHour={forecastHour}
                 loading={loading}
                 demo={demo}
+                fitRequest={fitRequest}
                 onCancel={cancelPlan}
               />}
               {plan && atRisk && atRisk.summary.no_travel_miles > 0 && (
@@ -435,6 +464,7 @@ export default function Planner({ back, active, initialTrip = null }: PlannerPro
               demo={demo}
               loading={loading}
               onReplanAt={replanAt}
+              onViewOnMap={viewOnMap}
             />
           </div>
         </div>

@@ -20,7 +20,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import avatar from "./assets/avatar.webp";
-import { cards, fleet } from "./command/data";
+import { cards, fleet, t214Status } from "./command/data";
 import { Decisions, Review, type Prefs } from "./command/Decisions";
 import { MapStage } from "./command/Map";
 import { Truck } from "./command/Truck";
@@ -47,6 +47,13 @@ const directory = [
   "T-214 · Rajesh Sharma · LD-48190 · Fort Worth to Austin",
   ...fleet.map(([id, , , status, name]) => [id, name, status].join(" · ")),
 ];
+type DriverRow = [name: string, truck: string, status: string];
+/** Driver, truck and what the truck is doing, sorted by name. */
+const drivers: DriverRow[] = [
+  ["Rajesh Sharma", "T-214", ""] as DriverRow, // status follows the reroute
+  ...fleet.map(([id, , , status, name]): DriverRow => [name, id, status]),
+].sort((a, b) => a[0].localeCompare(b[0]));
+const PRIMARY_DRIVER = "Rajesh Sharma";
 const screenSize = () => [window.innerWidth, window.innerHeight];
 const reelLink = () => location.hash === "#replay";
 // The route planner is the home page.  The Command demo lives at #command
@@ -71,7 +78,8 @@ export default function App() {
   const [prefs, setPrefs] = useState<Record<number, Prefs>>({});
   const [resolved, resolve] = useState<Record<number, boolean>>({});
   const [toast, setToast] = useState<number | null>(null),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState(""),
+    [contact, setContact] = useState(PRIMARY_DRIVER);
   const [play, setPlay] = useState(reelLink),
     [moment, setMoment] = useState(0),
     [epoch, setEpoch] = useState(0);
@@ -209,6 +217,32 @@ export default function App() {
     setQuery("");
     open(record.startsWith("T-214") ? "Truck details" : record.split(" · ")[0]);
   };
+  const messageDriver = (name: string) => {
+    if (name !== contact) setMessage("");
+    setContact(name);
+    open("Message driver");
+  };
+  // Newest first; each alert opens what it is about.
+  const alerts: [string, string, () => void][] = [
+    ...(approved
+      ? [
+          [
+            "TX-6 reroute approved for T-214",
+            "6:43 AM",
+            () => open("Truck details"),
+          ] as [string, string, () => void],
+        ]
+      : []),
+    ["I-35 closed near Waco, T-214 affected", "6:31 AM", inspect],
+    ["T-118 reported a DPF pressure fault", "6:31 AM", () => review(1)],
+    ...fleet
+      .filter(([, , , status]) => status === "At risk")
+      .map(([id, , , , name]): [string, string, () => void] => [
+        `${id} may miss its delivery window, ${name}`,
+        "6:20 AM",
+        () => open(id),
+      ]),
+  ];
   const matches = directory.filter((row) =>
     row.toLowerCase().includes(query.trim().toLowerCase()),
   );
@@ -223,14 +257,56 @@ export default function App() {
         <>
           <h3>{clickedTruck[4]}</h3>
           <p>{clickedTruck[3]} · Texas fleet</p>
+          <button
+            className="black"
+            onClick={() => messageDriver(clickedTruck[4])}
+          >
+            Message {clickedTruck[4].split(" ")[0]}
+          </button>
           <button className="outline" onClick={() => open("Fleet")}>
             View fleet
           </button>
         </>
       );
     switch (panel) {
-      case "Fleet":
       case "Drivers":
+        return (
+          <>
+            {drivers.map(([name, truck, status]) => (
+              <button
+                className="record"
+                key={name}
+                onClick={() =>
+                  open(truck === "T-214" ? "Truck details" : truck)
+                }
+              >
+                <span>
+                  {name}
+                  <small>
+                    {truck} ·{" "}
+                    {truck === "T-214" ? t214Status(approved, late) : status}
+                  </small>
+                </span>
+                <ArrowUpRight />
+              </button>
+            ))}
+          </>
+        );
+      case "Notifications":
+        return (
+          <>
+            {alerts.map(([text, time, go]) => (
+              <button className="record" key={text} onClick={go}>
+                <span>
+                  {text}
+                  <small>{time}</small>
+                </span>
+                <ArrowUpRight />
+              </button>
+            ))}
+          </>
+        );
+      case "Fleet":
         return (
           <>
             {directory.map((r) => (
@@ -293,14 +369,16 @@ export default function App() {
             </button>
           </>
         );
-      case "Contact Rajesh Sharma":
       case "Message driver":
         return (
           <>
-            <p>Rajesh Sharma · T-214 · Demo conversation</p>
+            <p>
+              {contact} · {drivers.find(([name]) => name === contact)?.[1]} ·
+              Demo conversation
+            </p>
             <textarea
               aria-label="Message"
-              placeholder="Write to Rajesh…"
+              placeholder={`Write to ${contact.split(" ")[0]}…`}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
             />
@@ -552,6 +630,7 @@ export default function App() {
               review={review}
               decide={decide}
               reset={reset}
+              expandAll={play}
             />
             <MapStage
               open={open}
@@ -565,7 +644,14 @@ export default function App() {
               playing={play}
               intro={play && moment === 0}
             />
-            <Truck open={open} approved={approved} late={late} prefs={opts} />
+            <Truck
+              open={open}
+              approved={approved}
+              late={late}
+              prefs={opts}
+              message={() => messageDriver(PRIMARY_DRIVER)}
+              playing={play}
+            />
             {small && (
               <div className="mobile-nav paper">
                 {["Map", "Decisions", "T-214", "Planner"].map((s) => (

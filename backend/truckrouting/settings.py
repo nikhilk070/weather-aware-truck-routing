@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from django.core.management.utils import get_random_secret_key
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -25,9 +26,18 @@ def _list(name: str, default: str) -> list[str]:
 
 
 # --- Core -------------------------------------------------------------------
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-insecure-key-change-me")
-DEBUG = _bool("DJANGO_DEBUG", True)
-ALLOWED_HOSTS = _list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,.onrender.com")
+# Vercel sets VERCEL=1 in its runtime.  A deployment there is production even
+# when no DJANGO_* variables were configured, so it never runs in DEBUG.
+ON_VERCEL = bool(os.getenv("VERCEL"))
+DEBUG = _bool("DJANGO_DEBUG", not ON_VERCEL)
+# The API signs nothing (no sessions, cookies or auth), so production may use
+# a per-process random key when none is configured.
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY") or (
+    "dev-insecure-key-change-me" if DEBUG else get_random_secret_key()
+)
+ALLOWED_HOSTS = _list(
+    "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,.onrender.com,.vercel.app"
+)
 
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
@@ -44,6 +54,7 @@ MIDDLEWARE = [
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
 ROOT_URLCONF = "truckrouting.urls"
@@ -96,6 +107,11 @@ SPECTACULAR_SETTINGS = {
 # The React dev server and the deployed frontend origin(s).
 CORS_ALLOWED_ORIGINS = _list(
     "CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+)
+# This project's Vercel frontends: the production URL and its previews.
+CORS_ALLOWED_ORIGIN_REGEXES = _list(
+    "CORS_ALLOWED_ORIGIN_REGEXES",
+    r"^https://weather-aware-truck-routing[a-z0-9-]*\.vercel\.app$",
 )
 CORS_ALLOW_ALL_ORIGINS = _bool("CORS_ALLOW_ALL_ORIGINS", False)
 

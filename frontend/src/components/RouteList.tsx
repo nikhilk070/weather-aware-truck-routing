@@ -6,6 +6,10 @@ interface Props {
   plan: Plan;
   selectedRoute: number | null;
   onSelect: (index: number) => void;
+  /** Select a route and move to its detail panel. */
+  onReview?: (index: number) => void;
+  /** Go back to the trip form to change the trip. */
+  onEdit?: () => void;
   query?: string;
 }
 
@@ -43,7 +47,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub: string
   );
 }
 
-export function RouteList({ plan, selectedRoute, onSelect, query = "" }: Props) {
+export function RouteList({ plan, selectedRoute, onSelect, onReview = onSelect, onEdit, query = "" }: Props) {
   const q = query.trim().toLowerCase();
   const routes = plan.routes.filter(
     (r) => !q || r.label.toLowerCase().includes(q) || plan.origin.label.toLowerCase().includes(q) || plan.destination.label.toLowerCase().includes(q),
@@ -91,9 +95,13 @@ export function RouteList({ plan, selectedRoute, onSelect, query = "" }: Props) 
 
             <div className="decision-card__actions">
               <span className="text-links">
-                <button type="button" onClick={() => onSelect(route.index)}>Review</button>
-                <span aria-hidden>·</span>
-                <button type="button" onClick={() => document.querySelector(".decision-card--trip")?.scrollIntoView({ behavior: "smooth" })}>Edit</button>
+                <button type="button" onClick={() => onReview(route.index)}>Review</button>
+                {onEdit && (
+                  <>
+                    <span aria-hidden>·</span>
+                    <button type="button" onClick={onEdit}>Edit</button>
+                  </>
+                )}
               </span>
               <button
                 type="button"

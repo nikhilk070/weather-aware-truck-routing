@@ -18,6 +18,8 @@ interface Props {
   loading?: boolean;
   /** Re-plan the same trip at another departure (from the optimizer). */
   onReplanAt?: (departureIso: string) => void;
+  /** Fit the map to this route and bring the map into view. */
+  onViewOnMap?: () => void;
 }
 
 const VERDICT_ICON: Record<VerdictLabel, typeof Ban> = {
@@ -70,7 +72,7 @@ function whyRecommended(plan: Plan, route: Route): string {
   return `For this ${plan.load_lb.toLocaleString()} lb load, ${exposed.toFixed(0)} mi fall in Severe or No Travel conditions${worstOther>exposed ? `, compared with up to ${worstOther.toFixed(0)} mi on other routes` : ""}. Average risk is ${s.average_risk.toFixed(2)} out of 4. Check conditions before departure.`;
 }
 
-export function RouteDetail({ plan, route, demo, loading = false, onReplanAt }: Props) {
+export function RouteDetail({ plan, route, demo, loading = false, onReplanAt, onViewOnMap }: Props) {
   if (!plan || !route) {
     return (
       <aside className="detail detail--empty" aria-label="Route detail">
@@ -123,7 +125,7 @@ export function RouteDetail({ plan, route, demo, loading = false, onReplanAt }: 
   const progress = Math.min(100, Math.max(6, (1 - s.average_risk / 4) * 100));
 
   return (
-    <aside className="detail" aria-label="Selected route detail">
+    <aside className="detail" aria-label="Selected route detail" tabIndex={-1}>
       <div className="detail__head">
         <div>
           <h2 className="detail__id">{route.label}</h2>
@@ -227,11 +229,8 @@ export function RouteDetail({ plan, route, demo, loading = false, onReplanAt }: 
         <button
           type="button"
           className="btn btn--outline"
-          onClick={() =>
-            document
-              .querySelector(".stage")
-              ?.scrollIntoView({ behavior: "smooth" })
-          }
+          onClick={onViewOnMap}
+          disabled={!onViewOnMap}
         >
           View on map
         </button>

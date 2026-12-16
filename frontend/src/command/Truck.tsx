@@ -1,6 +1,9 @@
+import { useState } from "react";
 import {
   ArrowUpRight,
   Brain,
+  ChevronDown,
+  ChevronUp,
   Clock3,
   Fuel,
   Phone,
@@ -10,17 +13,26 @@ import {
 import reefer from "../assets/reefer.webp";
 import driver from "../assets/marcus.webp";
 import type { Prefs } from "./Decisions";
+import { t214Status } from "./data";
 export function Truck({
   open,
   approved,
   late,
   prefs,
+  message,
+  playing = false,
 }: {
   open: (s: string) => void;
+  /** Open the conversation with this truck's driver. */
+  message: () => void;
   approved: boolean;
   late: boolean;
   prefs: Prefs;
+  /** The replay shows today's activity; otherwise it opens on request. */
+  playing?: boolean;
 }) {
+  const [history, setHistory] = useState(false);
+  const showHistory = playing || history;
   const timeline = [
     ...(approved && prefs.notify
       ? [["Route agent sent the TX-6 route to Rajesh", "6:43 AM"]]
@@ -54,7 +66,7 @@ export function Truck({
         </div>
         <div className={"tag " + (approved ? "success" : "")}>
           <b />
-          {approved ? "On TX-6" : late ? "At risk" : "Rerouting"}
+          {t214Status(approved, late)}
         </div>
         <button
           aria-label="Truck details"
@@ -77,7 +89,7 @@ export function Truck({
         </div>
         <button
           className="outline"
-          onClick={() => open("Contact Rajesh Sharma")}
+          onClick={message}
           aria-label="Contact driver"
         >
           <Phone />
@@ -132,17 +144,29 @@ export function Truck({
               ? "If you approve the reroute, " + updates + "."
               : "The reroute will be recorded without sending notifications."}
       </div>
-      <div className="today">
-        <small>Today</small>
-        {timeline.slice(0, approved ? 4 : 3).map(([info, time]) => (
-          <div key={info}>
-            {info}
-            <time>{time}</time>
-          </div>
-        ))}
+      <div className={"today" + (playing ? "" : " foldable")}>
+        {playing ? (
+          <small>Today</small>
+        ) : (
+          <button
+            className="unfold"
+            aria-expanded={history}
+            onClick={() => setHistory(!history)}
+          >
+            Today · {approved ? 4 : 3} updates
+            {history ? <ChevronUp /> : <ChevronDown />}
+          </button>
+        )}
+        {showHistory &&
+          timeline.slice(0, approved ? 4 : 3).map(([info, time]) => (
+            <div key={info}>
+              {info}
+              <time>{time}</time>
+            </div>
+          ))}
       </div>
       <footer>
-        <button className="outline" onClick={() => open("Message driver")}>
+        <button className="outline" onClick={message}>
           Message driver
         </button>
         <button className="black" onClick={() => open("Load LD-48190")}>

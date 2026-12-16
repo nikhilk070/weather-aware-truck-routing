@@ -260,7 +260,7 @@ the providers faked, so the suite runs offline:
 
 ```bash
 cd backend
-pytest -q           # 100 tests
+pytest -q           # 104 tests
 ```
 
 Front‑end type safety is enforced on every build (`tsc --noEmit`); run it alone
@@ -384,6 +384,19 @@ tiers on the free plan:
    - API service → `CORS_ALLOWED_ORIGINS` = the SPA's `https://…onrender.com`
    - Web service → `VITE_API_BASE` = the API's `https://…onrender.com`, then
      redeploy the web service.
+
+**Vercel (how the live demo runs):** two Vercel projects from this repo, one
+with root directory `backend` (Django) and one with `frontend` (Vite).
+
+- **Backend** needs no settings: Vercel sets `VERCEL=1`, so Django starts in
+  production mode (no `DEBUG`, a random secret key unless
+  `DJANGO_SECRET_KEY` is set), accepts `*.vercel.app` hosts, and allows this
+  project's Vercel frontends (`https://weather-aware-truck-routing*.vercel.app`)
+  through CORS. Override with `DJANGO_ALLOWED_HOSTS` or
+  `CORS_ALLOWED_ORIGIN_REGEXES` for other names.
+- **Frontend**: set `VITE_API_BASE` to the backend's Vercel URL. For the Google
+  map, set `VITE_GOOGLE_MAPS_API_KEY` and add the frontend's
+  `https://…vercel.app/*` address to the key's website restrictions.
 
 **Deploy anywhere else:**
 

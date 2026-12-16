@@ -28,6 +28,8 @@ interface Props {
   metric: HeatmapMetric;
   forecastHour: number;
   loading: boolean;
+  /** Changes when the user asks to see the selected route again. */
+  fitRequest?: number;
   /** Abort the in-flight plan request. */
   onCancel?: () => void;
 }
@@ -38,9 +40,11 @@ const US_CENTER: [number, number] = [39.5, -98.35];
 function FitBounds({
   plan,
   selectedRoute,
+  fitRequest,
 }: {
   plan: Plan | null;
   selectedRoute: number | null;
+  fitRequest?: number;
 }) {
   const map = useMap();
   useEffect(() => {
@@ -69,7 +73,7 @@ function FitBounds({
     const observer = new ResizeObserver(fit);
     observer.observe(map.getContainer());
     return () => observer.disconnect();
-  }, [map, plan, selectedRoute]);
+  }, [map, plan, selectedRoute, fitRequest]);
   return null;
 }
 
@@ -179,6 +183,7 @@ export function MapView({
   forecastHour,
   loading,
   demo,
+  fitRequest,
   onCancel,
 }: Props) {
   // Google's map credit is added to this control as the view moves.
@@ -318,7 +323,11 @@ export function MapView({
           </>
         )}
 
-        <FitBounds plan={plan} selectedRoute={selectedRoute} />
+        <FitBounds
+          plan={plan}
+          selectedRoute={selectedRoute}
+          fitRequest={fitRequest}
+        />
         <RecenterTooltipsOnFontLoad />
       </MapContainer>
 

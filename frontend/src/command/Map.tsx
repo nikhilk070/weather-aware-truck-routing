@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import {
   Brain,
   ChevronDown,
+  ChevronUp,
   Clock3,
   Layers,
   MapPin,
@@ -40,7 +41,8 @@ export function MapStage({
 }: P) {
   const [filter, setFilter] = useState("All"),
     [menu, setMenu] = useState(false),
-    [traffic, setTraffic] = useState(true);
+    [traffic, setTraffic] = useState(true),
+    [summary, setSummary] = useState(false);
   const [scale, setScale] = useState(1),
     [pos, setPos] = useState([0, 0]);
   const dragging = useRef<number[] | null>(null);
@@ -54,8 +56,18 @@ export function MapStage({
     (filter === "At risk" && !approved) ||
     filter === "Moving";
   const label = late ? "2:14 PM" : "1:36 PM";
+  // Outside the replay, the map shows only what the dispatcher needs now:
+  // other trucks as dots, details on hover, the fleet summary on request.
+  const tidy = !playing;
+  const quiet = tidy && filter === "All";
+  const stats = playing || summary;
   return (
-    <main className="map-stage" aria-label="Fleet map">
+    <main
+      className={
+        "map-stage" + (tidy ? " tidy" : "") + (stats ? " stats-open" : "")
+      }
+      aria-label="Fleet map"
+    >
       <div
         className="drag"
         onPointerDown={(e) => {
@@ -148,7 +160,9 @@ export function MapStage({
                 key={id}
                 aria-label={id + " " + name}
                 title={id + " · " + name}
-                className={"unit " + status.split(" ")[0]}
+                className={
+                  "unit " + status.split(" ")[0] + (quiet ? " quiet" : "")
+                }
                 style={{ left: x + "%", top: y + "%" }}
                 onClick={() => open(id)}
               >
@@ -156,7 +170,11 @@ export function MapStage({
               </button>
             ))}
           {(filter === "All" || filter === "Moving") && (
-            <button className="unit cluster" onClick={() => open("Fleet")}>
+            <button
+              className={"unit cluster" + (quiet ? " quiet" : "")}
+              aria-label="6 more trucks"
+              onClick={() => open("Fleet")}
+            >
               6
             </button>
           )}
@@ -298,63 +316,77 @@ export function MapStage({
           <MapPin />
         </button>
       </div>
-      <div className="stats">
-        <button className="paper" onClick={() => setFilter("Moving")}>
-          <span>
-            Moving now
-            <i>
-              <Truck />
-            </i>
-          </span>
-          <strong>{intro ? 0 : 42}</strong> of 58
-          <div className="ticks" />
+      {tidy && (
+        <button
+          className="summary paper"
+          aria-expanded={summary}
+          onClick={() => setSummary(!summary)}
+        >
+          <b>{intro ? "0" : "94.2"}%</b> on time
+          <span>·</span>
+          <b className="hot">{risk}</b> at risk
+          {summary ? <ChevronDown /> : <ChevronUp />}
         </button>
-        <button className="paper" onClick={() => open("Analytics")}>
-          <span>
-            On time today
-            <i>
-              <Clock3 />
-            </i>
-          </span>
-          <strong>{intro ? "0" : "94.2"}%</strong> +2.4 pts
-          <svg viewBox="0 0 104 17" className="trend">
-            <path
-              d="M0 12 L16 13 34 9 52 11 68 7 85 8 101 3"
-              stroke="#101217"
-              strokeWidth="1.6"
-              fill="none"
-            />
-            <circle cx="101" cy="3" r="2.5" fill="#ff630f" stroke="white" />
-          </svg>
-        </button>
-        <button className="paper" onClick={() => setFilter("At risk")}>
-          <span>
-            At risk
-            <i>
-              <TriangleAlert />
-            </i>
-          </span>
-          <strong>{risk}</strong> loads
-          <div className="faces">
-            <img src={driver} alt="" />
-            <img src={avatar} alt="" />
-            <img src={driver} alt="" />1 fixing
-          </div>
-        </button>
-        <button className="paper" onClick={() => open("Agent actions")}>
-          <span>
-            Agent actions
-            <i>
-              <Brain />
-            </i>
-          </span>
-          <strong>{128 + handled}</strong> overnight
-          <div className="action-total">
-            <b />
-            {pending} need you ›
-          </div>
-        </button>
-      </div>
+      )}
+      {stats && (
+        <div className="stats">
+          <button className="paper" onClick={() => setFilter("Moving")}>
+            <span>
+              Moving now
+              <i>
+                <Truck />
+              </i>
+            </span>
+            <strong>{intro ? 0 : 42}</strong> of 58
+            <div className="ticks" />
+          </button>
+          <button className="paper" onClick={() => open("Analytics")}>
+            <span>
+              On time today
+              <i>
+                <Clock3 />
+              </i>
+            </span>
+            <strong>{intro ? "0" : "94.2"}%</strong> +2.4 pts
+            <svg viewBox="0 0 104 17" className="trend">
+              <path
+                d="M0 12 L16 13 34 9 52 11 68 7 85 8 101 3"
+                stroke="#101217"
+                strokeWidth="1.6"
+                fill="none"
+              />
+              <circle cx="101" cy="3" r="2.5" fill="#ff630f" stroke="white" />
+            </svg>
+          </button>
+          <button className="paper" onClick={() => setFilter("At risk")}>
+            <span>
+              At risk
+              <i>
+                <TriangleAlert />
+              </i>
+            </span>
+            <strong>{risk}</strong> loads
+            <div className="faces">
+              <img src={driver} alt="" />
+              <img src={avatar} alt="" />
+              <img src={driver} alt="" />1 fixing
+            </div>
+          </button>
+          <button className="paper" onClick={() => open("Agent actions")}>
+            <span>
+              Agent actions
+              <i>
+                <Brain />
+              </i>
+            </span>
+            <strong>{128 + handled}</strong> overnight
+            <div className="action-total">
+              <b />
+              {pending} need you ›
+            </div>
+          </button>
+        </div>
+      )}
       <a
         href="https://www.openstreetmap.org/copyright"
         className="credit"

@@ -76,6 +76,9 @@ export const cards = [
     ],
   },
 ];
+/** What T-214 is doing, as its status tag and the driver list show it. */
+export const t214Status = (approved: boolean, late: boolean) =>
+  approved ? "On TX-6" : late ? "At risk" : "Rerouting";
 export const fleet = [
   ["T-108", 16, 10, "Moving", "Kavita Rao"],
   ["T-131", 42, 18, "Moving", "Priya Nair"],
