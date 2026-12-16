@@ -23,7 +23,7 @@ export function Truck({
 }) {
   const timeline = [
     ...(approved && prefs.notify
-      ? [["Route agent sent the TX-6 route to Marcus", "6:43 AM"]]
+      ? [["Route agent sent the TX-6 route to Rajesh", "6:43 AM"]]
       : []),
     ...(approved && prefs.email
       ? [["Customer agent emailed Bluebonnet Foods", "6:43 AM"]]
@@ -41,7 +41,7 @@ export function Truck({
   ];
   const updates = [
     prefs.email ? "Bluebonnet Foods gets the new ETA" : "",
-    prefs.notify ? "Marcus gets turn by turn directions" : "",
+    prefs.notify ? "Rajesh gets turn by turn directions" : "",
   ]
     .filter(Boolean)
     .join(" and ");
@@ -72,12 +72,12 @@ export function Truck({
       <div className="line driver">
         <img src={driver} alt="" />
         <div>
-          <b>Marcus Reed</b>
+          <b>Rajesh Sharma</b>
           <small>Driver, 6 years, 0 incidents</small>
         </div>
         <button
           className="outline"
-          onClick={() => open("Contact Marcus Reed")}
+          onClick={() => open("Contact Rajesh Sharma")}
           aria-label="Contact driver"
         >
           <Phone />

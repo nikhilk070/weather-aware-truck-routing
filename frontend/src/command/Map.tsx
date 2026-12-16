@@ -203,7 +203,7 @@ export function MapStage({
                 <span className="line">
                   <img src={driver} alt="" />
                   <span>
-                    T-214, Marcus Reed<small>61 mph, heading south</small>
+                    T-214, Rajesh Sharma<small>61 mph, heading south</small>
                   </span>
                 </span>
                 <span className="line">
@@ -219,7 +219,7 @@ export function MapStage({
                   <Route />
                   {approved
                     ? notify
-                      ? "New route sent to Marcus"
+                      ? "New route sent to Rajesh"
                       : "TX-6 approved"
                     : "Via TX-6, saves 38 min"}
                 </button>

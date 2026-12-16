@@ -1,11 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  createTileSession,
-  fetchCopyright,
-  GOOGLE_TILES_KEY,
-  tileSession,
-  tileUrl,
-} from "./googleTiles";
+import { createTileSession, fetchCopyright, tileUrl } from "./googleTiles";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -65,7 +59,15 @@ describe("Google map tiles", () => {
   });
 
   it("uses OpenStreetMap when no browser key is configured", async () => {
-    expect(GOOGLE_TILES_KEY).toBe("");
-    await expect(tileSession()).resolves.toBeNull();
+    // Independent of a developer's own frontend/.env; never print the key.
+    vi.stubEnv("VITE_GOOGLE_MAPS_API_KEY", "");
+    vi.resetModules();
+    try {
+      const fresh = await import("./googleTiles");
+      expect(fresh.GOOGLE_TILES_KEY === "").toBe(true);
+      await expect(fresh.tileSession()).resolves.toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

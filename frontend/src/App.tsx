@@ -40,9 +40,11 @@ const nav = [
   ["Analytics", ChartNoAxesCombined],
 ] as const;
 const defaults: Prefs = { notify: true, email: true, note: "" };
+/** The dispatcher using this workspace. */
+const USER_NAME = "Nikhil Kumar";
 const all = cards.map((_, i) => i);
 const directory = [
-  "T-214 · Marcus Reed · LD-48190 · Fort Worth to Austin",
+  "T-214 · Rajesh Sharma · LD-48190 · Fort Worth to Austin",
   ...fleet.map(([id, , , status, name]) => [id, name, status].join(" · ")),
 ];
 const screenSize = () => [window.innerWidth, window.innerHeight];
@@ -244,6 +246,7 @@ export default function App() {
       case "Wayline":
         return (
           <>
+            {panel === "Profile" && <h3>{USER_NAME}</h3>}
             <p>Dispatch workspace · Central time</p>
             <p>
               Demo fleet and simulated approvals. The route planner can connect
@@ -290,14 +293,14 @@ export default function App() {
             </button>
           </>
         );
-      case "Contact Marcus Reed":
+      case "Contact Rajesh Sharma":
       case "Message driver":
         return (
           <>
-            <p>Marcus Reed · T-214 · Demo conversation</p>
+            <p>Rajesh Sharma · T-214 · Demo conversation</p>
             <textarea
               aria-label="Message"
-              placeholder="Write to Marcus…"
+              placeholder="Write to Rajesh…"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
             />
@@ -321,7 +324,7 @@ export default function App() {
       case "Load LD-48190":
         return (
           <>
-            <h3>T-214 · Marcus Reed</h3>
+            <h3>T-214 · Rajesh Sharma</h3>
             <p>LD-48190 · Produce, 41,200 lb · 36.4°F</p>
             <p>Fort Worth yard to Bluebonnet Foods DC, Austin</p>
             <p>112 miles remaining · {late ? "2:14 PM" : "1:36 PM"} ETA</p>
@@ -479,8 +482,8 @@ export default function App() {
                 <Settings />
               </button>
               <button
-                title="Profile"
-                aria-label="Profile"
+                title={`${USER_NAME} · Profile`}
+                aria-label={`Profile, ${USER_NAME}`}
                 onClick={() => open("Profile")}
               >
                 <img src={avatar} alt="" />
@@ -617,7 +620,7 @@ export default function App() {
             )}
             {id === 0 && approved && (
               <div className="outgoing">
-                {opts.notify && <span>TX-6 route to Marcus</span>}
+                {opts.notify && <span>TX-6 route to Rajesh</span>}
                 {opts.email && <span>New ETA to Bluebonnet Foods</span>}
               </div>
             )}
@@ -629,7 +632,7 @@ export default function App() {
                 {notice === 0 && approved
                   ? "Reroute approved. " +
                     (opts.notify
-                      ? "Marcus has the new route."
+                      ? "Rajesh has the new route."
                       : "Driver alerts off.")
                   : cards[notice].agent +
                     " plan " +

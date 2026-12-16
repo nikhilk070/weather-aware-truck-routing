@@ -16,7 +16,7 @@ import { buildColoredSegments } from "../lib/geometry";
 import { formatClock, RISK_COLOR } from "../lib/risk";
 import { shortPlace } from "../lib/place";
 import type { Checkpoint, Plan } from "../types";
-import { BaseTiles } from "./BaseTiles";
+import { BaseTiles, OsmTiles } from "./BaseTiles";
 import { HeatmapLayer } from "./HeatmapLayer";
 import type { HeatmapMetric } from "./HeatmapControls";
 
@@ -149,6 +149,28 @@ function CheckpointPopup({ cp }: { cp: Checkpoint }) {
   );
 }
 
+/** The design's Texas basemap, behind the labelled sample trip when Google is unavailable. */
+function SampleBasemap() {
+  return (
+    <ImageOverlay
+      url={texas}
+      bounds={[
+        [
+          L.CRS.EPSG3857.pointToLatLng(L.point(57 * 256, 102 * 256), 8)
+            .lat,
+          -99.84375,
+        ],
+        [
+          L.CRS.EPSG3857.pointToLatLng(L.point(61 * 256, 107 * 256), 8)
+            .lat,
+          -94.21875,
+        ],
+      ]}
+      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · OpenFreeMap'
+    />
+  );
+}
+
 export function MapView({
   plan,
   selectedRoute,
@@ -184,26 +206,12 @@ export function MapView({
       >
         <AttributionControl ref={setAttribution} prefix={false} position="bottomright" />
         <ZoomControl position="bottomright" />
-        {demo ? (
-          <ImageOverlay
-            url={texas}
-            bounds={[
-              [
-                L.CRS.EPSG3857.pointToLatLng(L.point(57 * 256, 102 * 256), 8)
-                  .lat,
-                -99.84375,
-              ],
-              [
-                L.CRS.EPSG3857.pointToLatLng(L.point(61 * 256, 107 * 256), 8)
-                  .lat,
-                -94.21875,
-              ],
-            ]}
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · OpenFreeMap'
-          />
-        ) : (
-          <BaseTiles attribution={attribution} />
-        )}
+        {/* Google road map when available, for the sample and real plans alike;
+            otherwise the design's Texas basemap (sample) or OpenStreetMap. */}
+        <BaseTiles
+          attribution={attribution}
+          fallback={demo ? <SampleBasemap /> : <OsmTiles />}
+        />
 
         {plan && heatmapOn && (
           <HeatmapLayer

@@ -1,7 +1,13 @@
 import type L from "leaflet";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { TileLayer, useMap } from "react-leaflet";
-import { fetchCopyright, tileSession, tileUrl, type TileSession } from "../lib/googleTiles";
+import {
+  fetchCopyright,
+  GOOGLE_TILES_KEY,
+  tileSession,
+  tileUrl,
+  type TileSession,
+} from "../lib/googleTiles";
 
 const OSM_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
@@ -9,15 +15,27 @@ const OSM_ATTRIBUTION =
 interface Props {
   /** The map's attribution control, where Google's credit must appear. */
   attribution: L.Control.Attribution | null;
+  /** What to draw when Google is not available (no key, or key refused). */
+  fallback: ReactNode;
+}
+
+/** OpenStreetMap's public raster tiles. */
+export function OsmTiles() {
+  return (
+    <TileLayer attribution={OSM_ATTRIBUTION} url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
+  );
 }
 
 /**
  * The planner's base map: Google road map when a browser key is configured
- * and accepted, OpenStreetMap otherwise.  Nothing is drawn for the moment it
- * takes to start a Google session, so the map never flashes between the two.
+ * and accepted, otherwise ``fallback``.  With a key, nothing is drawn for the
+ * moment it takes to start a Google session, so the map never flashes between
+ * the two; without one the fallback shows at once.
  */
-export function BaseTiles({ attribution }: Props) {
-  const [tiles, setTiles] = useState<TileSession | null | undefined>(undefined);
+export function BaseTiles({ attribution, fallback }: Props) {
+  const [tiles, setTiles] = useState<TileSession | null | undefined>(
+    GOOGLE_TILES_KEY ? undefined : null,
+  );
 
   useEffect(() => {
     let live = true;
@@ -30,11 +48,7 @@ export function BaseTiles({ attribution }: Props) {
   }, []);
 
   if (tiles === undefined) return null;
-  if (tiles === null) {
-    return (
-      <TileLayer attribution={OSM_ATTRIBUTION} url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
-    );
-  }
+  if (tiles === null) return <>{fallback}</>;
   return (
     <>
       <TileLayer url={tileUrl(tiles)} attribution="Google Maps" />

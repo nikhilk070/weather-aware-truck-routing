@@ -10,7 +10,7 @@ against the risk rules, and recommends the safest route. A live map shows the
 risk‑colored routes and checkpoints, plus a weather heatmap with a 0–48 hour
 forecast slider.
 
-> Built for the Spotter Full‑Stack assessment. **React + TypeScript** front end,
+> Built by **Nikhil Kumar** for the Spotter Full‑Stack assessment. **React + TypeScript** front end,
 > **Django + DRF** back end. Prioritizes correctness and clarity.
 
 The front end uses the **Wayline** dispatch design. The home page is the
@@ -42,7 +42,7 @@ away. See
 
 - **Correct, fully‑tested risk engine.** Every threshold and load rule from the
   brief is encoded in a pure, framework‑free module, pinned by unit tests at
-  every boundary (95 backend tests in all).
+  every boundary (100 backend tests in all).
 - **Three distinct routes.** When the routing server returns fewer than three,
   the app finds detour routes and keeps only genuinely different, sensible
   ones (see the note below).
@@ -260,7 +260,7 @@ the providers faked, so the suite runs offline:
 
 ```bash
 cd backend
-pytest -q           # 95 tests
+pytest -q           # 100 tests
 ```
 
 Front‑end type safety is enforced on every build (`tsc --noEmit`); run it alone
@@ -353,6 +353,7 @@ Errors:
 | `400`  | DRF field errors, e.g. `{"departure": ["Must be within…"]}` | invalid input |
 | `400`  | `{"error": "location_not_found", "detail": "No place called …"}` | origin or destination not found |
 | `502`  | `{"error": "upstream_unavailable", "detail": "The routing, map or weather service is not responding…"}` | a provider failed (details are logged, never returned) |
+| `503`  | `{"error": "rate_limited", "detail": "The free weather or map service has reached its hourly limit…"}` + `Retry-After: 300` | a provider's free quota is used up |
 
 ### `GET /api/geocode/?q=<text>`
 
@@ -415,7 +416,7 @@ tiers on the free plan:
 │   │   │   └── planner_service.py  # orchestration
 │   │   ├── serializers.py     # request validation + response shaping
 │   │   ├── views.py           # /api/plan/, /api/health/
-│   │   └── tests/             # 95 tests (domain, adapters, Google, API)
+│   │   └── tests/             # 100 tests (domain, adapters, Google, API, quotas)
 │   ├── truckrouting/          # Django project (settings, urls, wsgi)
 │   └── requirements.txt
 ├── frontend/
@@ -452,6 +453,12 @@ tiers on the free plan:
 - **Proportional ETA.** Interpolating arrival time by distance assumes a roughly
   constant effective speed. It's accurate enough for hour‑granularity weather and
   avoids depending on per‑step durations that not every routing backend exposes.
+- **Free weather quota.** Open‑Meteo's free tier allows 5,000 location
+  look‑ups an hour, and one plan uses about 200 (checkpoints, the best‑time
+  scan and up to 120 heatmap points). Hourly series are cached for 15 minutes,
+  so re‑planning a trip costs nothing extra. When a quota is used up the API
+  answers at once with `503 rate_limited` and a "try again in a few minutes"
+  message, instead of waiting out the provider's retry‑after (up to an hour).
 - **Batched weather calls.** Open‑Meteo accepts comma‑separated coordinates, so a
   whole route's checkpoints are one request; a small TTL cache avoids re‑hitting
   the free services during a session.

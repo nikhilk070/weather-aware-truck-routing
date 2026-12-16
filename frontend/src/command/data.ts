@@ -26,7 +26,7 @@ export const cards = [
     note: "DPF pressure fault reported at 6:31 AM.",
     metrics: [
       ["Shop bay", "11:30 AM", "Dallas"],
-      ["Load moves to", "T-131", "Denise Carter"],
+      ["Load moves to", "T-131", "Priya Nair"],
       ["Est. cost", "$640", "parts, labor"],
     ],
   },
@@ -36,7 +36,7 @@ export const cards = [
     age: 12,
     due: "",
     group: "Drivers",
-    title: "Assign LD-48213, Dallas to Memphis, to Elena Ortiz",
+    title: "Assign LD-48213, Dallas to Memphis, to Ananya Iyer",
     action: "Assign load",
     note: "Best fit of 4 free drivers on hours and rate.",
     metrics: [
@@ -77,16 +77,16 @@ export const cards = [
   },
 ];
 export const fleet = [
-  ["T-108", 16, 10, "Moving", "Rosa Vega"],
-  ["T-131", 42, 18, "Moving", "Denise Carter"],
-  ["T-147", 61, 7, "Moving", "Sarah Cole"],
-  ["T-118", 84, 18, "Stopped", "Isaac Lewis"],
-  ["T-152", 72, 32, "At risk", "Elena Ortiz"],
-  ["T-184", 93, 35.5, "Moving", "Noah Davis"],
-  ["T-202", 11.5, 52, "Moving", "Ava Brooks"],
-  ["T-206", 27, 67.3, "Moving", "Luis Vega"],
-  ["T-219", 89, 61.5, "At risk", "Ben Wright"],
-  ["T-224", 51.5, 84.4, "Stopped", "Ian Ward"],
+  ["T-108", 16, 10, "Moving", "Kavita Rao"],
+  ["T-131", 42, 18, "Moving", "Priya Nair"],
+  ["T-147", 61, 7, "Moving", "Sneha Patel"],
+  ["T-118", 84, 18, "Stopped", "Arjun Mehta"],
+  ["T-152", 72, 32, "At risk", "Ananya Iyer"],
+  ["T-184", 93, 35.5, "Moving", "Vikram Singh"],
+  ["T-202", 11.5, 52, "Moving", "Meera Joshi"],
+  ["T-206", 27, 67.3, "Moving", "Suresh Reddy"],
+  ["T-219", 89, 61.5, "At risk", "Rohan Gupta"],
+  ["T-224", 51.5, 84.4, "Stopped", "Karan Malhotra"],
 ] as const;
 export const compare = [
   ["Route", "I-35 South", "TX-6 South"],
@@ -98,8 +98,8 @@ export const compare = [
 export const tasks = [
   [
     "Route",
-    "Send the TX-6 route to Marcus’s tablet",
-    "Sent to Marcus, 6:43 AM",
+    "Send the TX-6 route to Rajesh’s tablet",
+    "Sent to Rajesh, 6:43 AM",
   ],
   [
     "Customer",
@@ -108,7 +108,7 @@ export const tasks = [
   ],
   [
     "Compliance",
-    "Check Marcus’s hours on the new route",
+    "Check Rajesh’s hours on the new route",
     "Checked, 3h 36m left after delivery",
   ],
   [

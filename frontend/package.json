@@ -2,6 +2,7 @@
   "name": "weather-aware-truck-routing-frontend",
   "private": true,
   "version": "1.0.0",
+  "author": "Nikhil Kumar",
   "type": "module",
   "description": "React UI for weather-aware truck routing: map, risk-colored routes, and a 0-48h weather heatmap.",
   "scripts": {
