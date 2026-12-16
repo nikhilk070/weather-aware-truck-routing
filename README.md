@@ -269,15 +269,29 @@ cd backend
 pytest -q           # 107 tests
 ```
 
-Front‑end type safety is enforced on every build (`tsc --noEmit`); run it alone
-with `npm run lint` in `frontend/`. Front‑end unit tests (Vitest) cover the
-trip/share‑URL logic, place names, verdict rules (mirroring the backend), the
-API client's error handling and route colouring:
+Front‑end unit tests (Vitest) cover the trip/share‑URL logic, place names,
+verdict rules (mirroring the backend), the API client's error handling and
+route colouring. Component tests (Testing Library) cover the route cards, the
+map's "Where to?" search and the Command screen's decision and replay rules:
 
 ```bash
 cd frontend
-npm test            # 38 tests
+npm test            # 61 tests
 ```
+
+### Code quality checks
+
+CI runs all of these on every push; each also runs locally:
+
+| | Backend (`backend/`) | Frontend (`frontend/`) |
+| --- | --- | --- |
+| Lint | `ruff check .` | `npm run lint` (ESLint: TypeScript + React hooks rules) |
+| Formatting | `ruff format --check .` | `npm run format:check` (Prettier) |
+| Types | — | `npm run typecheck` (strict TypeScript) |
+| Tests | `pytest -q` | `npm test` |
+
+Install the backend's test and lint tools with
+`pip install -r requirements-dev.txt`.
 
 ## API reference
 
@@ -437,12 +451,17 @@ with root directory `backend` (Django) and one with `frontend` (Vite).
 │   │   ├── views.py           # /api/plan/, /api/health/
 │   │   └── tests/             # 107 tests (domain, adapters, Google, API, quotas, deploy)
 │   ├── truckrouting/          # Django project (settings, urls, wsgi)
-│   └── requirements.txt
+│   ├── requirements.txt       # what the app needs to run
+│   └── requirements-dev.txt   # + pytest and Ruff
 ├── frontend/
 │   ├── THIRD-PARTY.txt        # design, imagery, map and software credits
 │   └── src/
-│       ├── App.tsx            # shell: Command ↔ planner, replay, overlays
-│       ├── command/           # Command dashboard (demo data, map, review flow)
+│       ├── App.tsx            # shell: switches between the planner and Command
+│       ├── command/           # Command dashboard
+│       │   ├── Command.tsx    #   screen layout, popups, toast
+│       │   ├── useCommandState.ts  # decisions, replay, popups (survives the planner)
+│       │   ├── Sidebar.tsx  TopBar.tsx  PanelContent.tsx  Map.tsx  Decisions.tsx  Truck.tsx
+│       │   └── TripSearch.tsx #   the map's "Where to?" trip search
 │       ├── Planner.tsx        # route planner: trip state, API calls, sharing
 │       ├── components/        # TripForm, MapView, BaseTiles, RouteList, RouteDetail, Heatmap…
 │       ├── lib/               # risk palette + verdicts, geometry, trip URLs, places, Google tiles
@@ -450,7 +469,7 @@ with root directory `backend` (Django) and one with `frontend` (Vite).
 │       ├── assets/            # Wayline reference imagery and basemaps
 │       ├── api.ts  types.ts   # typed API client + wire types
 │       └── *.test.ts          # Vitest unit tests
-├── .github/workflows/ci.yml   # backend tests + frontend build on every push
+├── .github/workflows/ci.yml   # lint, format, tests and build on every push
 ├── docker-compose.yml         # full stack: docker compose up --build
 ├── render.yaml                # one‑click deploy (both tiers)
 └── README.md
