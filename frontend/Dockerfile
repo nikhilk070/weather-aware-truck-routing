@@ -2,7 +2,7 @@
 # --- Weather-Aware Truck Routing: React SPA (built, served by nginx) ---
 
 # 1) Build the static bundle. VITE_API_BASE is inlined at build time.
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 ARG VITE_API_BASE=http://localhost:8000
 ENV VITE_API_BASE=$VITE_API_BASE
