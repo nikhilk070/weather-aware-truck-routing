@@ -14,13 +14,17 @@ from rest_framework.response import Response
 
 from .serializers import PlanRequestSerializer, serialize_plan, serialize_suggestions
 from .services import geocoding, google
-from .services.http import UpstreamError
+from .services.http import RateLimitedError, UpstreamError
 from .services.planner_service import create_plan
 
 logger = logging.getLogger(__name__)
 
 # Shown to users when a third-party provider fails.  The provider's own error
 # (which can include its URL and raw payload) is logged, not returned.
+RATE_LIMITED = (
+    "The free weather or map service has reached its hourly limit. "
+    "Please try again in a few minutes."
+)
 UPSTREAM_UNAVAILABLE = (
     "The routing, map or weather service is not responding right now. "
     "Please try again in a minute."
@@ -144,6 +148,13 @@ def plan(request: Request) -> Response:
                 "Check the spelling, or add the state (for example \"Springfield, IL\").",
             },
             status=status.HTTP_400_BAD_REQUEST,
+        )
+    except RateLimitedError as exc:
+        logger.warning("Provider quota exhausted while planning: %s", exc)
+        return Response(
+            {"error": "rate_limited", "detail": RATE_LIMITED},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            headers={"Retry-After": "300"},
         )
     except UpstreamError as exc:
         logger.warning("Upstream provider error while planning: %s", exc)

@@ -18,9 +18,14 @@ from django.conf import settings
 from ..domain.geo import LatLng
 from ..domain.models import Heatmap, HeatmapCell, WeatherSample
 from ..domain.risk import assess_checkpoint
-from .http import UpstreamError, get_json
+from .http import TTLCache, UpstreamError, get_json
 
 _MAX_LOCATIONS_PER_CALL = 100
+# Hourly series per (location, time window).  Re-planning the same trip, or a
+# second route over shared road, reuses them instead of spending the free
+# tier's hourly quota (Open-Meteo counts every location in a request).
+# Forecasts update hourly, so a short TTL keeps answers fresh.
+_series_cache = TTLCache(ttl_seconds=15 * 60, max_entries=4096)
 _HOURLY_VARS = "wind_speed_10m,rain,snowfall,temperature_2m"
 
 
@@ -40,14 +45,17 @@ def _fetch_hourly(locations: list[LatLng], start: datetime, end: datetime) -> li
     Returns one normalised dict per location (aligned by index) with keys:
     ``time`` (list[datetime]) and parallel float arrays for each variable.
     """
-    results: list[dict] = []
     start = start.astimezone(timezone.utc)
     end = end.astimezone(timezone.utc)
+    window = f"{start:%Y-%m-%dT%H}/{end:%Y-%m-%dT%H}"
+    keys = [f"{p.lat:.4f},{p.lng:.4f}@{window}" for p in locations]
+    results: list[dict | None] = [_series_cache.get(k) for k in keys]
+    missing = [i for i, series in enumerate(results) if series is None]
 
-    for batch in _chunks(locations, _MAX_LOCATIONS_PER_CALL):
+    for batch in _chunks(missing, _MAX_LOCATIONS_PER_CALL):
         params = {
-            "latitude": ",".join(f"{p.lat:.5f}" for p in batch),
-            "longitude": ",".join(f"{p.lng:.5f}" for p in batch),
+            "latitude": ",".join(f"{locations[i].lat:.5f}" for i in batch),
+            "longitude": ",".join(f"{locations[i].lng:.5f}" for i in batch),
             "hourly": _HOURLY_VARS,
             "wind_speed_unit": "mph",
             "precipitation_unit": "inch",
@@ -59,24 +67,24 @@ def _fetch_hourly(locations: list[LatLng], start: datetime, end: datetime) -> li
         data = get_json(settings.WEATHER_URL, params=params)
         # Open-Meteo returns a list for multiple coordinates, a single object for one.
         entries = data if isinstance(data, list) else [data]
-        for entry in entries:
+        if len(entries) != len(batch):
+            raise UpstreamError("weather provider returned an unexpected number of series")
+        for i, entry in zip(batch, entries):
             hourly = entry.get("hourly") or {}
-            times = [_parse_hour(t) for t in hourly.get("time", [])]
-            results.append(
-                {
-                    "time": times,
-                    "wind": [float(x or 0.0) for x in hourly.get("wind_speed_10m", [])],
-                    "rain": [float(x or 0.0) for x in hourly.get("rain", [])],
-                    # Already inches because precipitation_unit=inch (see module docstring).
-                    "snow": [float(x or 0.0) for x in hourly.get("snowfall", [])],
-                    "temp": [float(x) if x is not None else None
-                             for x in hourly.get("temperature_2m", [])],
-                }
-            )
+            series = {
+                "time": [_parse_hour(t) for t in hourly.get("time", [])],
+                "wind": [float(x or 0.0) for x in hourly.get("wind_speed_10m", [])],
+                "rain": [float(x or 0.0) for x in hourly.get("rain", [])],
+                # Already inches because precipitation_unit=inch (see module docstring).
+                "snow": [float(x or 0.0) for x in hourly.get("snowfall", [])],
+                "temp": [float(x) if x is not None else None
+                         for x in hourly.get("temperature_2m", [])],
+            }
+            results[i] = series
+            _series_cache.set(keys[i], series)
 
-    if len(results) != len(locations):
-        raise UpstreamError("weather provider returned an unexpected number of series")
-    return results
+    # Every slot is now filled (cached or fetched); a short batch raised above.
+    return [series for series in results if series is not None]
 
 
 def _nearest_index(times: list[datetime], target: datetime) -> int | None:
