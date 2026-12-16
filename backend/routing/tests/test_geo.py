@@ -4,9 +4,13 @@ import pytest
 
 from routing.domain.geo import (
     LatLng,
+    backtrack_fraction,
+    corridor_points,
+    detour_waypoint,
     haversine_miles,
     polyline_length_miles,
     sample_checkpoints,
+    shared_road_fraction,
 )
 
 
@@ -68,3 +72,58 @@ def test_degenerate_route():
 def test_invalid_interval_rejected():
     with pytest.raises(ValueError):
         sample_checkpoints(_straight_line(10, 1.0), interval_miles=0)
+
+
+# --- Alternative-route and corridor helpers ---------------------------------
+
+def test_detour_waypoint_is_beside_the_midpoint_on_the_requested_side():
+    origin, destination = LatLng(0.0, 0.0), LatLng(0.0, 2.0)  # due east
+    left = detour_waypoint(origin, destination, 0.25)
+    right = detour_waypoint(origin, destination, -0.25)
+    assert left.lng == pytest.approx(1.0) and right.lng == pytest.approx(1.0)
+    assert left.lat == pytest.approx(0.5)  # left of eastward travel is north
+    assert right.lat == pytest.approx(-0.5)
+
+
+def test_detour_waypoint_can_sit_off_centre():
+    via = detour_waypoint(LatLng(0.0, 0.0), LatLng(3.0, 0.0), 0.0, along=1 / 3)
+    assert via.lat == pytest.approx(1.0) and via.lng == pytest.approx(0.0)
+
+
+def test_shared_road_fraction_identical_and_separate_roads():
+    road = _straight_line(30, 2.0)
+    elsewhere = [LatLng(1.0, p.lng) for p in road]  # parallel, ~69 miles north
+    assert shared_road_fraction(road, road) == pytest.approx(1.0)
+    assert shared_road_fraction(road, elsewhere) == pytest.approx(0.0)
+
+
+def test_shared_road_fraction_ignores_vertex_placement():
+    # Same straight road, described with very different vertex counts.
+    assert shared_road_fraction(_straight_line(3, 2.0), _straight_line(200, 2.0)) > 0.95
+
+
+def test_backtrack_fraction_flags_an_out_and_back_spur():
+    straight = _straight_line(40, 2.0)
+    spur_out = [LatLng(i * 0.01, 1.0) for i in range(30)]  # 30 cells north and back
+    with_spur = straight[:20] + spur_out + spur_out[::-1] + straight[20:]
+    assert backtrack_fraction(straight) == 0.0
+    # ~24 of ~230 cells are driven twice; real routes are rejected above 0.03.
+    assert backtrack_fraction(with_spur) > 0.08
+
+
+def test_backtrack_fraction_ignores_zigzag_along_a_cell_edge():
+    zigzag = [LatLng(0.0 + (0.001 if i % 2 else -0.001), i * 0.02) for i in range(100)]
+    assert backtrack_fraction(zigzag) == 0.0
+
+
+def test_corridor_points_are_evenly_spaced_and_shared_road_sampled_once():
+    road = _straight_line(100, 5.0)  # ~345 miles
+    points = corridor_points([road, road], spacing_miles=10)
+    assert len(points) == len(sample_checkpoints(road, 10))
+    gaps = [haversine_miles(a, b) for a, b in zip(points, points[1:-1])]
+    assert all(g == pytest.approx(10, abs=0.5) for g in gaps)
+
+
+def test_corridor_points_reject_bad_spacing():
+    with pytest.raises(ValueError):
+        corridor_points([_straight_line(10, 1.0)], spacing_miles=0)

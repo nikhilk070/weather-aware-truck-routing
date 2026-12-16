@@ -98,6 +98,19 @@ class Place:
 
 
 @dataclass(frozen=True)
+class PlaceSuggestion:
+    """An autocomplete match for a partly typed place.
+
+    Some providers (Google Places autocomplete) return text only, so the
+    location is optional; the chosen label is geocoded when the trip is planned.
+    """
+
+    query: str
+    label: str
+    location: LatLng | None
+
+
+@dataclass(frozen=True)
 class HeatmapCell:
     """One corridor sample with a full 0..N hour value series.
 

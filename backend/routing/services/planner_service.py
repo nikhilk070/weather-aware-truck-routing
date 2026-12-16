@@ -13,40 +13,36 @@ from datetime import datetime, timedelta
 
 from django.conf import settings
 
-from ..domain.geo import Checkpoint, LatLng, sample_checkpoints
+from ..domain.geo import Checkpoint, LatLng, corridor_points, sample_checkpoints
 from ..domain.models import DepartureOptimizer, Heatmap, Place, Plan, Route
 from ..domain.optimizer import optimize_departure
 from ..domain.planner import build_route, eta_for, recommend
 from . import geocoding, routing, weather
 
 ALLOWED_INTERVALS = (10.0, 25.0, 50.0)
+# Open-Meteo forecasts 16 days ahead.  A plan needs weather from departure
+# through the drive, the 24 h best-time scan and the 48 h heatmap, so
+# departures are limited to 10 days ahead.  Recent past departures still have
+# weather data (e.g. a shared link opened a day later), so they are allowed.
+MAX_DEPARTURE_AHEAD = timedelta(days=10)
+MAX_DEPARTURE_AGO = timedelta(days=2)
 DEPARTURE_WINDOW_HOURS = 24  # how far ahead the "best time to leave" scan looks
-
-
-def _coarsen(points: list[LatLng], seen: set[tuple[int, int]],
-             out: list[LatLng], precision: int = 2) -> None:
-    """Add points to ``out`` deduplicated on a coarse lat/lng grid."""
-    for p in points:
-        key = (round(p.lat, precision), round(p.lng, precision))
-        if key in seen:
-            continue
-        seen.add(key)
-        out.append(p)
+# Heatmap points are this far apart along the roads (wider on very long trips,
+# so the corridor stays within HEATMAP_MAX_CELLS).  Independent of the
+# checkpoint interval, so a 50-mile sampling still gets a continuous heatmap.
+CORRIDOR_SPACING_MILES = 10.0
 
 
 def _build_corridor(routes: list[Route], max_cells: int) -> list[LatLng]:
-    """Representative, bounded set of points spanning all route corridors."""
-    seen: set[tuple[int, int]] = set()
-    corridor: list[LatLng] = []
-    # Checkpoint locations already trace each route; dedupe across routes.
-    for route in routes:
-        _coarsen([cp.location for cp in route.checkpoints], seen, corridor)
+    """Evenly spaced, bounded set of points covering every route's road."""
+    total_miles = sum(route.distance_miles for route in routes)
+    spacing = max(CORRIDOR_SPACING_MILES, total_miles / max(1, max_cells))
+    corridor = corridor_points([route.geometry for route in routes], spacing)
     if len(corridor) <= max_cells:
         return corridor
-    # Evenly thin to the cap while keeping the endpoints.
+    # Shared road was sampled once, so this is rare; thin evenly to the cap.
     step = len(corridor) / max_cells
-    thinned = [corridor[min(len(corridor) - 1, int(i * step))] for i in range(max_cells)]
-    return thinned
+    return [corridor[int(i * step)] for i in range(max_cells)]
 
 
 def create_plan(

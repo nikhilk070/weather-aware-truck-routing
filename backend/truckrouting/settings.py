@@ -99,7 +99,21 @@ CORS_ALLOWED_ORIGINS = _list(
 )
 CORS_ALLOW_ALL_ORIGINS = _bool("CORS_ALLOW_ALL_ORIGINS", False)
 
-# --- Third-party providers (all key-free by default) ------------------------
+# --- Third-party providers ---------------------------------------------------
+# Key-free by default (OSRM, Nominatim, Open-Meteo).  Setting a Google Maps
+# Platform server key switches routing to the Routes API and place search to
+# the Geocoding + Places APIs.  Weather always comes from Open-Meteo.
+GOOGLE_MAPS_API_KEY = os.getenv("GOOGLE_MAPS_API_KEY", "").strip()
+GOOGLE_ROUTES_URL = os.getenv(
+    "GOOGLE_ROUTES_URL", "https://routes.googleapis.com/directions/v2:computeRoutes"
+)
+GOOGLE_GEOCODE_URL = os.getenv(
+    "GOOGLE_GEOCODE_URL", "https://maps.googleapis.com/maps/api/geocode/json"
+)
+GOOGLE_PLACES_AUTOCOMPLETE_URL = os.getenv(
+    "GOOGLE_PLACES_AUTOCOMPLETE_URL", "https://places.googleapis.com/v1/places:autocomplete"
+)
+
 GEOCODE_URL = os.getenv("GEOCODE_URL", "https://nominatim.openstreetmap.org/search")
 GEOCODE_REVERSE_URL = os.getenv(
     "GEOCODE_REVERSE_URL", "https://nominatim.openstreetmap.org/reverse"

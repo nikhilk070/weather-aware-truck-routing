@@ -13,22 +13,37 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from .serializers import PlanRequestSerializer, serialize_plan, serialize_suggestions
-from .services import geocoding
+from .services import geocoding, google
 from .services.http import UpstreamError
 from .services.planner_service import create_plan
 
 logger = logging.getLogger(__name__)
 
+# Shown to users when a third-party provider fails.  The provider's own error
+# (which can include its URL and raw payload) is logged, not returned.
+UPSTREAM_UNAVAILABLE = (
+    "The routing, map or weather service is not responding right now. "
+    "Please try again in a minute."
+)
+
 
 @extend_schema(
     responses=OpenApiTypes.OBJECT,
-    description="Liveness probe.",
+    description="Liveness probe; also names the providers in use (never keys).",
     summary="Health check",
 )
 @api_view(["GET"])
 def health(_request: Request) -> Response:
     """Liveness probe for the hosting platform."""
-    return Response({"status": "ok"})
+    uses_google = google.enabled()
+    return Response({
+        "status": "ok",
+        "providers": {
+            "routing": "google" if uses_google else "osrm",
+            "geocoding": "google" if uses_google else "nominatim",
+            "weather": "open-meteo",
+        },
+    })
 
 
 @extend_schema(
@@ -69,8 +84,9 @@ def reverse_geocode(request: Request) -> Response:
     try:
         place = geocoding.reverse(lat, lng)
     except UpstreamError as exc:
+        logger.warning("Reverse geocode failed: %s", exc)
         return Response(
-            {"error": "upstream_unavailable", "detail": str(exc)},
+            {"error": "upstream_unavailable", "detail": UPSTREAM_UNAVAILABLE},
             status=status.HTTP_502_BAD_GATEWAY,
         )
     return Response(
@@ -99,8 +115,9 @@ def plan(request: Request) -> Response:
           "heatmap_hours": 48
         }
 
-    Returns the three scored routes, the recommended index, and the corridor
-    heatmap cube.
+    Returns the scored routes (three when the roads allow), the recommended
+    index, the corridor heatmap cube and the best-time-to-leave scan.  Unknown
+    places and out-of-range departures are 400s; provider failures are 502s.
     """
     request_serializer = PlanRequestSerializer(data=request.data)
     request_serializer.is_valid(raise_exception=True)
@@ -119,10 +136,19 @@ def plan(request: Request) -> Response:
             sample_interval_miles=float(data["sample_interval_miles"]),
             heatmap_hours=data["heatmap_hours"],
         )
+    except geocoding.PlaceNotFoundError as exc:
+        return Response(
+            {
+                "error": "location_not_found",
+                "detail": f"No place called \"{exc.query}\" was found. "
+                "Check the spelling, or add the state (for example \"Springfield, IL\").",
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
     except UpstreamError as exc:
         logger.warning("Upstream provider error while planning: %s", exc)
         return Response(
-            {"error": "upstream_unavailable", "detail": str(exc)},
+            {"error": "upstream_unavailable", "detail": UPSTREAM_UNAVAILABLE},
             status=status.HTTP_502_BAD_GATEWAY,
         )
     except ValueError as exc:

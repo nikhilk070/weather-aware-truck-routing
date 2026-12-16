@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from django.utils import timezone
 from rest_framework import serializers
 
 from .domain.models import (
@@ -9,12 +10,17 @@ from .domain.models import (
     DepartureOptimizer,
     Heatmap,
     Place,
+    PlaceSuggestion,
     Plan,
     Route,
     RouteSummary,
     WeatherSample,
 )
-from .services.planner_service import ALLOWED_INTERVALS
+from .services.planner_service import (
+    ALLOWED_INTERVALS,
+    MAX_DEPARTURE_AGO,
+    MAX_DEPARTURE_AHEAD,
+)
 
 
 class PlanRequestSerializer(serializers.Serializer):
@@ -28,6 +34,17 @@ class PlanRequestSerializer(serializers.Serializer):
         choices=[int(i) for i in ALLOWED_INTERVALS], default=25
     )
     heatmap_hours = serializers.IntegerField(min_value=1, max_value=48, default=48)
+
+    def validate_departure(self, value):
+        """Keep the departure inside the weather forecast's range."""
+        now = timezone.now()
+        if not now - MAX_DEPARTURE_AGO <= value <= now + MAX_DEPARTURE_AHEAD:
+            raise serializers.ValidationError(
+                f"Must be within the weather forecast range: no more than "
+                f"{MAX_DEPARTURE_AGO.days} days ago and up to "
+                f"{MAX_DEPARTURE_AHEAD.days} days from now."
+            )
+        return value
 
     def validate(self, attrs: dict) -> dict:
         if attrs["origin"].strip().lower() == attrs["destination"].strip().lower():
@@ -128,8 +145,17 @@ def _place_dict(place: Place) -> dict:
     }
 
 
-def serialize_suggestions(places: list[Place]) -> dict:
-    return {"results": [_place_dict(p) for p in places]}
+def _suggestion_dict(s: PlaceSuggestion) -> dict:
+    return {
+        "query": s.query,
+        "label": s.label,
+        "lat": round(s.location.lat, 6) if s.location else None,
+        "lng": round(s.location.lng, 6) if s.location else None,
+    }
+
+
+def serialize_suggestions(suggestions: list[PlaceSuggestion]) -> dict:
+    return {"results": [_suggestion_dict(s) for s in suggestions]}
 
 
 def _optimizer_dict(opt: DepartureOptimizer) -> dict:

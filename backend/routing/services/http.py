@@ -7,6 +7,7 @@ services are treated politely (a descriptive User-Agent, bounded retries).
 
 from __future__ import annotations
 
+import re
 import threading
 import time
 from typing import Any
@@ -42,19 +43,40 @@ def _build_session() -> requests.Session:
 _session = _build_session()
 
 
+_API_KEY_IN_TEXT = re.compile(r"(key=)[^&\s'\"]+", re.IGNORECASE)
+
+
+def redact(text: str) -> str:
+    """Hide API keys that appear in URLs, so error messages are safe to log."""
+    return _API_KEY_IN_TEXT.sub(r"\1REDACTED", text)
+
+
 def get_json(url: str, *, params: dict[str, Any] | None = None,
+             headers: dict[str, str] | None = None,
              timeout: tuple[int, int] = DEFAULT_TIMEOUT) -> Any:
     """GET ``url`` and parse JSON, raising :class:`UpstreamError` on failure."""
+    return _send("GET", url, params=params, headers=headers, timeout=timeout)
+
+
+def post_json(url: str, *, body: dict[str, Any], headers: dict[str, str] | None = None,
+              timeout: tuple[int, int] = DEFAULT_TIMEOUT) -> Any:
+    """POST a JSON ``body`` to ``url`` and parse the JSON reply."""
+    return _send("POST", url, json=body, headers=headers, timeout=timeout)
+
+
+def _send(method: str, url: str, **kwargs: Any) -> Any:
     try:
-        resp = _session.get(url, params=params, timeout=timeout)
+        resp = _session.request(method, url, **kwargs)
     except requests.RequestException as exc:  # network-level failure
-        raise UpstreamError(f"request to {url} failed: {exc}") from exc
+        raise UpstreamError(redact(f"request to {url} failed: {exc}")) from exc
     if resp.status_code >= 400:
-        raise UpstreamError(f"{url} returned HTTP {resp.status_code}: {resp.text[:200]}")
+        raise UpstreamError(
+            redact(f"{url} returned HTTP {resp.status_code}: {resp.text[:200]}")
+        )
     try:
         return resp.json()
     except ValueError as exc:
-        raise UpstreamError(f"{url} returned invalid JSON") from exc
+        raise UpstreamError(redact(f"{url} returned invalid JSON")) from exc
 
 
 class TTLCache:
