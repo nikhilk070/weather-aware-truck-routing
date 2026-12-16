@@ -18,7 +18,7 @@ from django.conf import settings
 from ..domain.geo import LatLng
 from ..domain.models import Place, PlaceSuggestion
 from . import google
-from .http import TTLCache, UpstreamError, get_json, post_json
+from .http import NoResultError, TTLCache, UpstreamError, get_json, post_json
 
 _cache = TTLCache(ttl_seconds=60 * 60)  # places rarely move within an hour
 MIN_SUGGEST_CHARS = 3
@@ -47,7 +47,9 @@ def geocode(query: str) -> Place:
     if cached is not None:
         return cached
 
-    place = _google_geocode(query) if google.enabled() else _nominatim_geocode(query)
+    place = google.with_fallback(
+        "geocoding", lambda: _google_geocode(query), lambda: _nominatim_geocode(query)
+    )
     _cache.set(q.lower(), place)
     return place
 
@@ -61,14 +63,16 @@ def suggest(query: str, *, limit: int = 5) -> list[PlaceSuggestion]:
     q = query.strip()
     if len(q) < MIN_SUGGEST_CHARS:
         return []
-    if google.enabled():
-        return _google_suggest(q, limit)
-    return _nominatim_suggest(q, limit)
+    return google.with_fallback(
+        "places", lambda: _google_suggest(q, limit), lambda: _nominatim_suggest(q, limit)
+    )
 
 
 def reverse(lat: float, lng: float) -> Place:
     """Resolve coordinates to a human-readable place (for 'use my location')."""
-    label = _google_reverse(lat, lng) if google.enabled() else _nominatim_reverse(lat, lng)
+    label = google.with_fallback(
+        "geocoding", lambda: _google_reverse(lat, lng), lambda: _nominatim_reverse(lat, lng)
+    )
     return Place(query=f"{lat},{lng}", label=label, location=LatLng(lat, lng))
 
 
@@ -106,7 +110,7 @@ def _google_geocode(query: str) -> Place:
 def _google_reverse(lat: float, lng: float) -> str:
     results = _google_geocode_request({"latlng": f"{lat},{lng}"})
     if not results or "formatted_address" not in results[0]:
-        raise UpstreamError("could not resolve those coordinates to a place")
+        raise NoResultError("could not resolve those coordinates to a place")
     return results[0]["formatted_address"]
 
 

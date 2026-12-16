@@ -3,7 +3,7 @@
 Two providers, chosen by configuration:
 
 * **Google Routes API** when ``GOOGLE_MAPS_API_KEY`` is set.
-* The public **OSRM** demo server otherwise (no API key).
+* The public **OSRM** demo server otherwise (no API key), or when Google fails.
 
 Both are normalised into provider-agnostic ``RawRoute`` objects so the rest of
 the app never sees provider specifics.
@@ -23,7 +23,7 @@ from django.conf import settings
 
 from ..domain.geo import LatLng, backtrack_fraction, detour_waypoint, shared_road_fraction
 from . import google
-from .http import UpstreamError, get_json, post_json
+from .http import NoResultError, UpstreamError, get_json, post_json
 
 logger = logging.getLogger(__name__)
 
@@ -86,9 +86,11 @@ def _request_routes(waypoints: list[LatLng], *, alternatives: int) -> list[RawRo
     ``alternatives`` is only honoured for two waypoints; providers do not
     compute alternatives for a trip with a pass-through point.
     """
-    if google.enabled():
-        return _google_routes(waypoints, alternatives=alternatives)
-    return _osrm_routes(waypoints, alternatives=alternatives)
+    return google.with_fallback(
+        "routes",
+        lambda: _google_routes(waypoints, alternatives=alternatives),
+        lambda: _osrm_routes(waypoints, alternatives=alternatives),
+    )
 
 
 def _google_routes(waypoints: list[LatLng], *, alternatives: int) -> list[RawRoute]:
@@ -127,7 +129,7 @@ def _google_routes(waypoints: list[LatLng], *, alternatives: int) -> list[RawRou
                                    distance_miles=distance_miles,
                                    duration_seconds=duration_seconds))
     if not routes:
-        raise UpstreamError("Google Routes found no route")
+        raise NoResultError("Google Routes found no route")
     return routes
 
 

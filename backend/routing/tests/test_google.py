@@ -152,11 +152,68 @@ def test_google_zero_results_is_not_found(google_key, monkeypatch):
         geocoding.geocode("Qwxzzy Plorbtown")
 
 
-def test_google_denied_request_is_a_provider_failure(google_key, monkeypatch):
-    monkeypatch.setattr(geocoding, "get_json", lambda url, *, params: {
-        "status": "REQUEST_DENIED", "error_message": "API key not valid"})
+def _denied_google_then_nominatim(url, *, params):
+    if "googleapis" in url:
+        return {"status": "REQUEST_DENIED", "error_message": "API key not valid"}
+    return [{"display_name": "Austin, Travis County, Texas", "lat": "30.27", "lon": "-97.74"}]
+
+
+def test_google_denied_request_falls_back_to_the_free_geocoder(google_key, monkeypatch, settings):
+    settings.GOOGLE_GEOCODE_URL = "https://maps.googleapis.com/maps/api/geocode/json"
+    monkeypatch.setattr(geocoding, "get_json", _denied_google_then_nominatim)
+    place = geocoding.geocode("Austin, TX")
+    assert place.label == "Austin, Travis County, Texas"
+    assert (place.location.lat, place.location.lng) == (30.27, -97.74)
+
+
+def test_a_failed_google_service_is_paused_then_tried_again(google_key, monkeypatch):
+    calls = []
+
+    def google_routes():
+        calls.append("google")
+        raise UpstreamError("403 Permission denied on the service")
+
+    assert google.with_fallback("routes", google_routes, lambda: "osrm") == "osrm"
+    assert google.with_fallback("routes", google_routes, lambda: "osrm") == "osrm"
+    assert calls == ["google"]  # paused: the second request went straight to OSRM
+    assert google.available("geocoding")  # other Google services are unaffected
+
+    monkeypatch.setattr(google.time, "monotonic", lambda: 10**9)  # pause is over
+    assert google.with_fallback("routes", google_routes, lambda: "osrm") == "osrm"
+    assert calls == ["google", "google"]
+
+
+def test_google_finding_nothing_is_an_answer_not_a_failure(google_key):
+    def no_route():
+        raise routing.NoResultError("Google Routes found no route")
+
     with pytest.raises(UpstreamError):
-        geocoding.geocode("Austin, TX")
+        google.with_fallback("routes", no_route, lambda: "osrm")
+    assert google.available("routes")
+
+
+def test_plan_survives_routes_api_being_refused(google_key, monkeypatch):
+    """The live failure: the key lacks the Routes API, so OSRM plans the trip."""
+    def refused(url, *, body, headers):
+        raise UpstreamError("HTTP 403 from routes.googleapis.com: PERMISSION_DENIED")
+
+    osrm_calls = []
+
+    def osrm(url, *, params=None, headers=None):
+        osrm_calls.append(url)
+        return {"code": "Ok", "routes": [{
+            "geometry": {"coordinates": [[-96.8, 32.78], [-96.0, 31.5], [-95.37, 29.76]]},
+            "distance": 386_000.0, "duration": 14_400.0,
+        }]}
+
+    monkeypatch.setattr(routing, "post_json", refused)
+    monkeypatch.setattr(routing, "get_json", osrm)
+    routes = routing.fetch_routes(ORIGIN, DESTINATION)
+    assert routes[0].label == "Primary"
+    assert routes[0].distance_miles == pytest.approx(386_000 / routing.METERS_PER_MILE)
+    assert osrm_calls
+    body = APIClient().get("/api/health/").json()
+    assert body["providers"]["routing"] == "osrm"  # health shows who answers now
 
 
 def test_google_autocomplete_returns_text_suggestions(google_key, monkeypatch):

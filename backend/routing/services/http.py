@@ -28,6 +28,10 @@ class RateLimitedError(UpstreamError):
     """The provider refused the request because a usage quota was exhausted."""
 
 
+class NoResultError(UpstreamError):
+    """The provider answered, but has nothing for this request (no route, say)."""
+
+
 def _build_session() -> requests.Session:
     session = requests.Session()
     retry = Retry(

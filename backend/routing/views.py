@@ -39,12 +39,13 @@ UPSTREAM_UNAVAILABLE = (
 @api_view(["GET"])
 def health(_request: Request) -> Response:
     """Liveness probe for the hosting platform."""
-    uses_google = google.enabled()
+    # The providers answering now: a Google service that just failed is
+    # reported as its free stand-in until it is tried again.
     return Response({
         "status": "ok",
         "providers": {
-            "routing": "google" if uses_google else "osrm",
-            "geocoding": "google" if uses_google else "nominatim",
+            "routing": "google" if google.available("routes") else "osrm",
+            "geocoding": "google" if google.available("geocoding") else "nominatim",
             "weather": "open-meteo",
         },
     })
