@@ -17,17 +17,22 @@ import { TripSearch } from "./TripSearch";
 import type { TripInput } from "../lib/trip";
 import driver from "../assets/marcus.webp";
 import avatar from "../assets/avatar.webp";
-type P = {
-  open: (s: string) => void;
+type MapStageProps = {
+  /** Open the popup with this name (a truck id, "Fleet", ...). */
+  open: (name: string) => void;
+  /** Open T-214's reroute proposal. */
   review: () => void;
   approved: boolean;
   late: boolean;
+  /** Proposals still waiting for the dispatcher, and those approved. */
   pending: number;
   handled: number;
+  /** Whether the driver is told about an approved reroute. */
   notify: boolean;
   planner: () => void;
   onPlanTrip: (trip: TripInput) => void;
   playing: boolean;
+  /** The first moment of the replay, before the fleet has loaded. */
   intro: boolean;
 };
 export function MapStage({
@@ -42,23 +47,20 @@ export function MapStage({
   onPlanTrip,
   playing,
   intro,
-}: P) {
-  const [filter, setFilter] = useState("All"),
-    [menu, setMenu] = useState(false),
-    [traffic, setTraffic] = useState(true),
-    [summary, setSummary] = useState(false);
-  const [scale, setScale] = useState(1),
-    [pos, setPos] = useState([0, 0]);
+}: MapStageProps) {
+  const [filter, setFilter] = useState("All");
+  const [menu, setMenu] = useState(false);
+  const [traffic, setTraffic] = useState(true);
+  const [summary, setSummary] = useState(false);
+  const [scale, setScale] = useState(1);
+  const [pos, setPos] = useState([0, 0]);
   const dragging = useRef<number[] | null>(null);
   const reset = () => {
     setPos([0, 0]);
     setScale(1);
   };
   const risk = approved ? 2 : 3;
-  const selected =
-    filter === "All" ||
-    (filter === "At risk" && !approved) ||
-    filter === "Moving";
+  const selected = filter === "All" || (filter === "At risk" && !approved) || filter === "Moving";
   const label = late ? "2:14 PM" : "1:36 PM";
   // Outside the replay, the map shows only what the dispatcher needs now:
   // other trucks as dots, details on hover, the fleet summary on request.
@@ -67,9 +69,7 @@ export function MapStage({
   const stats = playing || summary;
   return (
     <main
-      className={
-        "map-stage" + (tidy ? " tidy" : "") + (stats ? " stats-open" : "")
-      }
+      className={"map-stage" + (tidy ? " tidy" : "") + (stats ? " stats-open" : "")}
       aria-label="Fleet map"
     >
       <div
@@ -82,12 +82,8 @@ export function MapStage({
         }}
         onPointerMove={(e) => {
           if (!dragging.current) return;
-          const bound = (n: number) =>
-            Math.max(-200 * scale, Math.min(200 * scale, n));
-          setPos([
-            bound(e.clientX - dragging.current[0]),
-            bound(e.clientY - dragging.current[1]),
-          ]);
+          const bound = (n: number) => Math.max(-200 * scale, Math.min(200 * scale, n));
+          setPos([bound(e.clientX - dragging.current[0]), bound(e.clientY - dragging.current[1])]);
         }}
         onPointerUp={() => (dragging.current = null)}
         onPointerCancel={() => (dragging.current = null)}
@@ -95,14 +91,7 @@ export function MapStage({
         <div
           className="world"
           style={{
-            transform:
-              "translate(" +
-              pos[0] +
-              "px," +
-              pos[1] +
-              "px) scale(" +
-              scale +
-              ")",
+            transform: "translate(" + pos[0] + "px," + pos[1] + "px) scale(" + scale + ")",
           }}
         >
           <div className="city" />
@@ -121,19 +110,9 @@ export function MapStage({
                 strokeDasharray="2 8"
               />
               {traffic && (
-                <path
-                  d="M243 391 Q302 507 333 572"
-                  stroke="#f56727"
-                  strokeWidth="3"
-                  strokeDasharray="6 7"
-                />
+                <path d="M243 391 Q302 507 333 572" stroke="#f56727" strokeWidth="3" strokeDasharray="6 7" />
               )}
-              <path
-                className="journey"
-                d="M98 200 C165 318 122 427 206 488"
-                stroke="white"
-                strokeWidth="9"
-              />
+              <path className="journey" d="M98 200 C165 318 122 427 206 488" stroke="white" strokeWidth="9" />
               <path
                 className="journey"
                 d="M98 200 C165 318 122 427 206 488"
@@ -142,17 +121,8 @@ export function MapStage({
               />
               {!late && (
                 <>
-                  <path
-                    d="M206 488 Q306 567 438 702"
-                    stroke="white"
-                    strokeWidth="9"
-                  />
-                  <path
-                    className="detour"
-                    d="M206 488 Q306 567 438 702"
-                    stroke="#ff610b"
-                    strokeWidth="5"
-                  />
+                  <path d="M206 488 Q306 567 438 702" stroke="white" strokeWidth="9" />
+                  <path className="detour" d="M206 488 Q306 567 438 702" stroke="#ff610b" strokeWidth="5" />
                 </>
               )}
             </svg>
@@ -164,9 +134,7 @@ export function MapStage({
                 key={id}
                 aria-label={id + " " + name}
                 title={id + " · " + name}
-                className={
-                  "unit " + status.split(" ")[0] + (quiet ? " quiet" : "")
-                }
+                className={"unit " + status.split(" ")[0] + (quiet ? " quiet" : "")}
                 style={{ left: x + "%", top: y + "%" }}
                 onClick={() => open(id)}
               >
@@ -184,18 +152,12 @@ export function MapStage({
           )}
           {selected && (
             <>
-              <button
-                className="origin pin"
-                onClick={() => open("Load LD-48190")}
-              >
+              <button className="origin pin" onClick={() => open("Load LD-48190")}>
                 <span>
                   Fort Worth yard<small>Left 6:12 AM</small>
                 </span>
               </button>
-              <button
-                className="destination pin"
-                onClick={() => open("Load LD-48190")}
-              >
+              <button className="destination pin" onClick={() => open("Load LD-48190")}>
                 <span>
                   Bluebonnet Foods DC<small>Window 2:00 PM</small>
                 </span>
@@ -214,11 +176,7 @@ export function MapStage({
                   </button>
                 </>
               )}
-              <button
-                className="unit primary"
-                aria-label="T-214"
-                onClick={() => open("Truck details")}
-              >
+              <button className="unit primary" aria-label="T-214" onClick={() => open("Truck details")}>
                 <Truck />
               </button>
               <button className="bubble" onClick={review}>
@@ -268,11 +226,7 @@ export function MapStage({
             </button>
           ))}
         </div>
-        <button
-          className="layers paper"
-          onClick={() => setMenu(!menu)}
-          aria-expanded={menu}
-        >
+        <button className="layers paper" onClick={() => setMenu(!menu)} aria-expanded={menu}>
           <Layers />
           {traffic ? "Traffic" : "Layers"}
           <ChevronDown />
@@ -280,12 +234,7 @@ export function MapStage({
         {menu && (
           <div className="layer-menu paper">
             <label>
-              <input
-                type="checkbox"
-                checked={traffic}
-                onChange={() => setTraffic(!traffic)}
-              />{" "}
-              Traffic alerts
+              <input type="checkbox" checked={traffic} onChange={() => setTraffic(!traffic)} /> Traffic alerts
             </label>
             <button onClick={planner}>Weather & routes</button>
             <button
@@ -310,10 +259,7 @@ export function MapStage({
           <Plus />
         </button>
         {scale > 1 && (
-          <button
-            aria-label="Zoom out"
-            onClick={() => setScale((v) => Math.max(1, v - 0.2))}
-          >
+          <button aria-label="Zoom out" onClick={() => setScale((v) => Math.max(1, v - 0.2))}>
             <Minus />
           </button>
         )}
@@ -322,11 +268,7 @@ export function MapStage({
         </button>
       </div>
       {tidy && (
-        <button
-          className="summary paper"
-          aria-expanded={summary}
-          onClick={() => setSummary(!summary)}
-        >
+        <button className="summary paper" aria-expanded={summary} onClick={() => setSummary(!summary)}>
           <b>{intro ? "0" : "94.2"}%</b> on time
           <span>·</span>
           <b className="hot">{risk}</b> at risk
@@ -392,12 +334,7 @@ export function MapStage({
           </button>
         </div>
       )}
-      <a
-        href="https://www.openstreetmap.org/copyright"
-        className="credit"
-        target="_blank"
-        rel="noreferrer"
-      >
+      <a href="https://www.openstreetmap.org/copyright" className="credit" target="_blank" rel="noreferrer">
         © OpenStreetMap contributors · OpenFreeMap
       </a>
     </main>

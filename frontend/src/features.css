@@ -244,7 +244,9 @@
   filter: brightness(1.15);
 }
 .optimizer__bar.is-best i {
-  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--orange);
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--orange);
 }
 .optimizer__bar:disabled {
   cursor: default;

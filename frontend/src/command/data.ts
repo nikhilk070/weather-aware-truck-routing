@@ -99,24 +99,24 @@ export const compare = [
   ["Fuel cost", "$118", "$129"],
 ];
 export const tasks = [
-  [
-    "Route",
-    "Send the TX-6 route to Rajesh’s tablet",
-    "Sent to Rajesh, 6:43 AM",
-  ],
-  [
-    "Customer",
-    "Email Bluebonnet Foods the new ETA, 1:36 PM",
-    "Email sent, 6:43 AM",
-  ],
-  [
-    "Compliance",
-    "Check Rajesh’s hours on the new route",
-    "Checked, 3h 36m left after delivery",
-  ],
-  [
-    "Billing",
-    "Add 14 mi to the trip sheet for fuel tax",
-    "Runs after delivery",
-  ],
+  ["Route", "Send the TX-6 route to Rajesh’s tablet", "Sent to Rajesh, 6:43 AM"],
+  ["Customer", "Email Bluebonnet Foods the new ETA, 1:36 PM", "Email sent, 6:43 AM"],
+  ["Compliance", "Check Rajesh’s hours on the new route", "Checked, 3h 36m left after delivery"],
+  ["Billing", "Add 14 mi to the trip sheet for fuel tax", "Runs after delivery"],
 ];
+/** The dispatcher using this workspace. */
+export const USER_NAME = "Nikhil Kumar";
+/** T-214's driver, the one the demo story follows. */
+export const PRIMARY_DRIVER = "Rajesh Sharma";
+/** Every truck as a searchable line: truck · driver · status (· load). */
+export const directory = [
+  "T-214 · Rajesh Sharma · LD-48190 · Fort Worth to Austin",
+  ...fleet.map(([id, , , status, name]) => [id, name, status].join(" · ")),
+];
+type DriverRow = [name: string, truck: string, status: string];
+/** Driver, truck and what the truck is doing, sorted by name. T-214's
+ * status is left blank: it follows the reroute (see `t214Status`). */
+export const drivers: DriverRow[] = [
+  [PRIMARY_DRIVER, "T-214", ""] as DriverRow,
+  ...fleet.map(([id, , , status, name]): DriverRow => [name, id, status]),
+].sort((a, b) => a[0].localeCompare(b[0]));

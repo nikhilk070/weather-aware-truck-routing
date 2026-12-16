@@ -34,19 +34,10 @@ export function Truck({
   const [history, setHistory] = useState(false);
   const showHistory = playing || history;
   const timeline = [
-    ...(approved && prefs.notify
-      ? [["Route agent sent the TX-6 route to Rajesh", "6:43 AM"]]
-      : []),
-    ...(approved && prefs.email
-      ? [["Customer agent emailed Bluebonnet Foods", "6:43 AM"]]
-      : []),
+    ...(approved && prefs.notify ? [["Route agent sent the TX-6 route to Rajesh", "6:43 AM"]] : []),
+    ...(approved && prefs.email ? [["Customer agent emailed Bluebonnet Foods", "6:43 AM"]] : []),
     ...(approved
-      ? [
-          [
-            "Compliance agent checked hours, 3h 36m left after delivery",
-            "6:42 AM",
-          ],
-        ]
+      ? [["Compliance agent checked hours, 3h 36m left after delivery", "6:42 AM"]]
       : [["Customer agent sent an ETA to Bluebonnet Foods", "6:40 AM"]]),
     ["Left Fort Worth yard on time", "6:12 AM"],
     ["Pre-trip inspection passed, no defects", "5:58 AM"],
@@ -68,30 +59,18 @@ export function Truck({
           <b />
           {t214Status(approved, late)}
         </div>
-        <button
-          aria-label="Truck details"
-          className="outline"
-          onClick={() => open("Truck details")}
-        >
+        <button aria-label="Truck details" className="outline" onClick={() => open("Truck details")}>
           <ArrowUpRight />
         </button>
       </div>
-      <img
-        src={reefer}
-        className="reefer"
-        alt="White tractor and refrigerated trailer"
-      />
+      <img src={reefer} className="reefer" alt="White tractor and refrigerated trailer" />
       <div className="line driver">
         <img src={driver} alt="" />
         <div>
           <b>Rajesh Sharma</b>
           <small>Driver, 6 years, 0 incidents</small>
         </div>
-        <button
-          className="outline"
-          onClick={message}
-          aria-label="Contact driver"
-        >
+        <button className="outline" onClick={message} aria-label="Contact driver">
           <Phone />
         </button>
       </div>
@@ -148,11 +127,7 @@ export function Truck({
         {playing ? (
           <small>Today</small>
         ) : (
-          <button
-            className="unfold"
-            aria-expanded={history}
-            onClick={() => setHistory(!history)}
-          >
+          <button className="unfold" aria-expanded={history} onClick={() => setHistory(!history)}>
             Today · {approved ? 4 : 3} updates
             {history ? <ChevronUp /> : <ChevronDown />}
           </button>

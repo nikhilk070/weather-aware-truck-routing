@@ -2,13 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Search, X } from "lucide-react";
 import { PlaceInput } from "../components/PlaceInput";
 import { useCurrentPlace } from "../components/useCurrentPlace";
-import {
-  defaultTrip,
-  departureLimits,
-  fromLocalInput,
-  toLocalInput,
-  type TripInput,
-} from "../lib/trip";
+import { defaultTrip, departureLimits, fromLocalInput, toLocalInput, type TripInput } from "../lib/trip";
 
 /**
  * Trip search on the fleet map, in the manner of a ride app: a small

@@ -1,11 +1,6 @@
 import { Route } from "lucide-react";
 import { type FormEvent } from "react";
-import {
-  departureLimits,
-  fromLocalInput,
-  toLocalInput,
-  type TripInput,
-} from "../lib/trip";
+import { departureLimits, fromLocalInput, toLocalInput, type TripInput } from "../lib/trip";
 import type { PlanRequest } from "../types";
 import { PlaceInput } from "./PlaceInput";
 import { useCurrentPlace } from "./useCurrentPlace";
@@ -23,19 +18,8 @@ interface Props {
 const INTERVALS: PlanRequest["sample_interval_miles"][] = [10, 25, 50];
 const shortPlace = (label: string) => label.split(",")[0];
 
-export function TripForm({
-  trip,
-  onField,
-  onSubmit,
-  loading,
-  recents,
-  onPickRecent,
-  onLocateError,
-}: Props) {
-  const { locating, locate: locateMe } = useCurrentPlace(
-    (origin) => onField({ origin }),
-    onLocateError,
-  );
+export function TripForm({ trip, onField, onSubmit, loading, recents, onPickRecent, onLocateError }: Props) {
+  const { locating, locate: locateMe } = useCurrentPlace((origin) => onField({ origin }), onLocateError);
 
   const limits = departureLimits();
 
@@ -50,20 +34,18 @@ export function TripForm({
   };
 
   return (
-    <form
-      className="form decision-card decision-card--trip"
-      onSubmit={handleSubmit}
-    >
+    <form className="form decision-card decision-card--trip" onSubmit={handleSubmit}>
       <div className="decision-card__meta">
         <span className="agent-label">
-          <span aria-hidden><Route size={15}/></span> Route agent
+          <span aria-hidden>
+            <Route size={15} />
+          </span>{" "}
+          Route agent
         </span>
         <span className="decision-card__due">New trip</span>
       </div>
       <h2 className="decision-card__title">Plan a trip</h2>
-      <p className="decision-card__note">
-        Routes are scored against the forecast at arrival time.
-      </p>
+      <p className="decision-card__note">Routes are scored against the forecast at arrival time.</p>
 
       <div className="route-fields">
         <span className="route-fields__rail" aria-hidden>
@@ -123,9 +105,7 @@ export function TripForm({
           }}
           required
         />
-        <span className="field__hint">
-          Checkpoint weather is read for the estimated arrival hour.
-        </span>
+        <span className="field__hint">Checkpoint weather is read for the estimated arrival hour.</span>
       </label>
 
       <div className="field-row">
@@ -149,9 +129,7 @@ export function TripForm({
             value={trip.sample_interval_miles}
             onChange={(e) =>
               onField({
-                sample_interval_miles: Number(
-                  e.target.value,
-                ) as PlanRequest["sample_interval_miles"],
+                sample_interval_miles: Number(e.target.value) as PlanRequest["sample_interval_miles"],
               })
             }
           >

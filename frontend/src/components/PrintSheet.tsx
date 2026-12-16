@@ -39,8 +39,8 @@ export function PrintSheet({ plan }: { plan: Plan }) {
           <tr>
             <th>Route</th>
             <td>
-              {route.label}: {s.total_miles.toFixed(0)} mi · {formatHours(s.travel_time_seconds)} ·
-              avg risk {s.average_risk.toFixed(2)} · worst {s.worst_risk}
+              {route.label}: {s.total_miles.toFixed(0)} mi · {formatHours(s.travel_time_seconds)} · avg risk{" "}
+              {s.average_risk.toFixed(2)} · worst {s.worst_risk}
             </td>
           </tr>
         </tbody>
@@ -85,8 +85,8 @@ export function PrintSheet({ plan }: { plan: Plan }) {
       </table>
 
       <footer className="printsheet__foot">
-        Risk reflects weather and load at each checkpoint&rsquo;s estimated arrival time. Check
-        conditions before departure. Not for turn-by-turn navigation.
+        Risk reflects weather and load at each checkpoint&rsquo;s estimated arrival time. Check conditions
+        before departure. Not for turn-by-turn navigation.
       </footer>
     </div>
   );

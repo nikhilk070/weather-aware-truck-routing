@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, fetchPlan } from "./api";
-import {
-  HeatmapControls,
-  type HeatmapMetric,
-} from "./components/HeatmapControls";
+import { HeatmapControls, type HeatmapMetric } from "./components/HeatmapControls";
 import { MapView } from "./components/MapView";
 import { PrintSheet } from "./components/PrintSheet";
 import { RouteDetail } from "./components/RouteDetail";
@@ -37,12 +34,7 @@ interface PlannerProps {
   requestedTrip?: TripRequest | null;
 }
 
-export default function Planner({
-  back,
-  active,
-  initialTrip = null,
-  requestedTrip = null,
-}: PlannerProps) {
+export default function Planner({ back, active, initialTrip = null, requestedTrip = null }: PlannerProps) {
   const [trip, setTrip] = useState<TripInput>(() => initialTrip ?? defaultTrip());
   // The trip behind the plan on screen (the form may have been edited since).
   const [plannedTrip, setPlannedTrip] = useState<TripInput | null>(null);
@@ -74,7 +66,12 @@ export default function Planner({
     setError(null);
     try {
       const result = await fetchPlan(toPlanRequest(t), controller.signal);
-      if (!Array.isArray(result.routes) || !result.routes.length || !result.heatmap || !result.routes.some(r => r.index === result.recommended_index)) {
+      if (
+        !Array.isArray(result.routes) ||
+        !result.routes.length ||
+        !result.heatmap ||
+        !result.routes.some((r) => r.index === result.recommended_index)
+      ) {
         throw new ApiError("No usable route was returned. Check the places and try again.", 422);
       }
       setPlan(result);
@@ -85,7 +82,7 @@ export default function Planner({
       setFilter("All");
       setQuery("");
       setSelectedRoute(result.recommended_index);
-      if (window.innerWidth <= 1150) document.querySelector(".stage")?.scrollIntoView({behavior:"smooth"});
+      if (window.innerWidth <= 1150) document.querySelector(".stage")?.scrollIntoView({ behavior: "smooth" });
       setForecastHour(0);
     } catch (err) {
       if ((err as Error).name === "AbortError") {
@@ -119,8 +116,7 @@ export default function Planner({
   // A trip searched on the Command map: show it in the form and plan it.
   const plannedRequest = useRef<number | null>(null);
   useEffect(() => {
-    if (!active || !requestedTrip || plannedRequest.current === requestedTrip.id)
-      return;
+    if (!active || !requestedTrip || plannedRequest.current === requestedTrip.id) return;
     plannedRequest.current = requestedTrip.id;
     setTrip(requestedTrip.trip);
     void handlePlan(requestedTrip.trip);
@@ -140,10 +136,7 @@ export default function Planner({
     [],
   );
 
-  const patchTrip = useCallback(
-    (patch: Partial<TripInput>) => setTrip((t) => ({ ...t, ...patch })),
-    [],
-  );
+  const patchTrip = useCallback((patch: Partial<TripInput>) => setTrip((t) => ({ ...t, ...patch })), []);
 
   const replanAt = useCallback(
     (departure: string) => {
@@ -174,9 +167,7 @@ export default function Planner({
   /** "View on map": fit the map to the selected route again. */
   const viewOnMap = useCallback(() => {
     setFitRequest((n) => n + 1);
-    document
-      .querySelector(".stage")
-      ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    document.querySelector(".stage")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, []);
 
   const copyShareLink = useCallback(async () => {
@@ -196,10 +187,7 @@ export default function Planner({
     () => plan?.routes.find((r) => r.index === selectedRoute) ?? null,
     [plan, selectedRoute],
   );
-  const recommended = useMemo(
-    () => plan?.routes.find((r) => r.is_recommended) ?? null,
-    [plan],
-  );
+  const recommended = useMemo(() => plan?.routes.find((r) => r.is_recommended) ?? null, [plan]);
   const atRisk = useMemo(
     () =>
       plan
@@ -234,9 +222,7 @@ export default function Planner({
             label: "Severe miles · safest",
             value: recommended.summary.severe_miles.toFixed(0),
             sub: recommended.label,
-            bars: plan.routes.map((r) =>
-              Math.min(1, r.summary.severe_miles / 60 + 0.08),
-            ),
+            bars: plan.routes.map((r) => Math.min(1, r.summary.severe_miles / 60 + 0.08)),
           },
           {
             label: "Avg risk · safest",
@@ -290,15 +276,8 @@ export default function Planner({
               <h1>Route planner</h1>
               <span className="topbar__date">{now}</span>
               <span className="live-pill" role="status">
-                <span
-                  className={`live-dot${loading ? " is-busy" : ""}`}
-                  aria-hidden
-                />
-                {loading
-                  ? "Planning…"
-                  : demo
-                    ? "Sample forecast"
-                    : "API forecast"}
+                <span className={`live-dot${loading ? " is-busy" : ""}`} aria-hidden />
+                {loading ? "Planning…" : demo ? "Sample forecast" : "API forecast"}
               </span>
             </div>
             {!demo && plan && (
@@ -343,16 +322,10 @@ export default function Planner({
           </header>
 
           <div className="content">
-            <aside
-              className="left-panel"
-              aria-label="Trip planner and route decisions"
-            >
+            <aside className="left-panel" aria-label="Trip planner and route decisions">
               <div className="panel-head">
                 <h2>
-                  Routes{" "}
-                  <span className="count-badge">
-                    {plan ? plan.routes.length : 1}
-                  </span>
+                  Routes <span className="count-badge">{plan ? plan.routes.length : 1}</span>
                 </h2>
                 <RouteIcon size={18} />
               </div>
@@ -368,9 +341,7 @@ export default function Planner({
                     className={`filter-pill ${filter === f ? "is-active" : ""}`}
                     onClick={() => {
                       setFilter(f);
-                      setSelectedRoute(
-                        (f === "At risk" ? atRisk : recommended)?.index ?? null,
-                      );
+                      setSelectedRoute((f === "At risk" ? atRisk : recommended)?.index ?? null);
                     }}
                   >
                     {f}
@@ -408,15 +379,14 @@ export default function Planner({
                     ...plan,
                     routes: plan.routes.filter(
                       (r) =>
-                        filter === "All" ||
-                        r.index ===
-                          (filter === "Safest" ? recommended : atRisk)?.index,
+                        filter === "All" || r.index === (filter === "Safest" ? recommended : atRisk)?.index,
                     ),
                   }}
                   selectedRoute={selectedRoute}
                   onSelect={(i) => {
                     setSelectedRoute(i);
-                    if (window.innerWidth <= 1150) document.querySelector(".stage")?.scrollIntoView({behavior:"smooth"});
+                    if (window.innerWidth <= 1150)
+                      document.querySelector(".stage")?.scrollIntoView({ behavior: "smooth" });
                   }}
                   onReview={reviewRoute}
                   onEdit={editTrip}
@@ -426,23 +396,21 @@ export default function Planner({
             </aside>
 
             <main className="stage" aria-label="Map">
-              {active && <MapView
-                plan={plan}
-                selectedRoute={selectedRoute}
-                heatmapOn={heatmapOn}
-                metric={metric}
-                forecastHour={forecastHour}
-                loading={loading}
-                demo={demo}
-                fitRequest={fitRequest}
-                onCancel={cancelPlan}
-              />}
+              {active && (
+                <MapView
+                  plan={plan}
+                  selectedRoute={selectedRoute}
+                  heatmapOn={heatmapOn}
+                  metric={metric}
+                  forecastHour={forecastHour}
+                  loading={loading}
+                  demo={demo}
+                  fitRequest={fitRequest}
+                  onCancel={cancelPlan}
+                />
+              )}
               {plan && atRisk && atRisk.summary.no_travel_miles > 0 && (
-                <button
-                  type="button"
-                  className="map-alert"
-                  onClick={() => setSelectedRoute(atRisk.index)}
-                >
+                <button type="button" className="map-alert" onClick={() => setSelectedRoute(atRisk.index)}>
                   ! No-Travel miles on {atRisk.label} for this load
                 </button>
               )}

@@ -28,8 +28,12 @@ describe("Google map tiles", () => {
   });
 
   it("rejects a refused key or a reply without a session", async () => {
-    await expect(createTileSession("bad", false, vi.fn().mockResolvedValue(json({}, 403)))).rejects.toThrow("403");
-    await expect(createTileSession("k", false, vi.fn().mockResolvedValue(json({})))).rejects.toThrow("no session");
+    await expect(createTileSession("bad", false, vi.fn().mockResolvedValue(json({}, 403)))).rejects.toThrow(
+      "403",
+    );
+    await expect(createTileSession("k", false, vi.fn().mockResolvedValue(json({})))).rejects.toThrow(
+      "no session",
+    );
   });
 
   it("builds the Leaflet tile template", () => {

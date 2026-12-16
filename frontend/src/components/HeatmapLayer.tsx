@@ -27,10 +27,7 @@ const GRADIENT = {
 interface HeatLayer extends L.Layer {
   setLatLngs(points: [number, number, number][]): HeatLayer;
 }
-type HeatLayerFactory = (
-  points: [number, number, number][],
-  options: Record<string, unknown>,
-) => HeatLayer;
+type HeatLayerFactory = (points: [number, number, number][], options: Record<string, unknown>) => HeatLayer;
 
 /**
  * Renders the weather heatmap via leaflet.heat. The full 0..48h cube is already
@@ -48,11 +45,7 @@ export function HeatmapLayer({ heatmap, metric, hour, visible }: Props) {
     const ceil = CEIL[metric];
     return heatmap.cells.map((cell) => {
       const series =
-        metric === "risk"
-          ? cell.risk_scores
-          : metric === "wind"
-            ? cell.wind_mph
-            : cell.precip_in;
+        metric === "risk" ? cell.risk_scores : metric === "wind" ? cell.wind_mph : cell.precip_in;
       const raw = series[Math.min(hour, series.length - 1)] ?? 0;
       return [cell.lat, cell.lng, Math.max(0.05, Math.min(1, raw / ceil))];
     });

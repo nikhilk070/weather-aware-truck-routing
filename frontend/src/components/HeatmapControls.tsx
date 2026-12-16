@@ -47,7 +47,9 @@ export function HeatmapControls({
         <div className="hmap__title-block">
           <span className="hmap__title">Weather heatmap</span>
           <span className="hmap__sub">
-            {heatmapOn ? `Showing ${METRICS.find((m) => m.key === metric)?.label.toLowerCase()}` : "Layer hidden"}
+            {heatmapOn
+              ? `Showing ${METRICS.find((m) => m.key === metric)?.label.toLowerCase()}`
+              : "Layer hidden"}
           </span>
         </div>
 

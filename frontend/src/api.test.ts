@@ -40,7 +40,9 @@ describe("fetchPlan", () => {
   it("turns field validation errors into sentences", async () => {
     vi.stubGlobal("fetch", respond(400, '{"sample_interval_miles":["\\"7\\" is not a valid choice."]}'));
     const err = await fetchPlan(req).then(
-      () => { throw new Error("expected a rejection"); },
+      () => {
+        throw new Error("expected a rejection");
+      },
       (e: unknown) => e as ApiError,
     );
     expect(err).toBeInstanceOf(ApiError);

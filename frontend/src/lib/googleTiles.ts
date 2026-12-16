@@ -91,11 +91,9 @@ let shared: Promise<TileSession | null> | null = null;
  */
 export function tileSession(): Promise<TileSession | null> {
   if (!GOOGLE_TILES_KEY) return Promise.resolve(null);
-  shared ??= createTileSession(GOOGLE_TILES_KEY, window.devicePixelRatio > 1).catch(
-    (err: unknown) => {
-      console.warn("Google map unavailable, using OpenStreetMap instead:", err);
-      return null;
-    },
-  );
+  shared ??= createTileSession(GOOGLE_TILES_KEY, window.devicePixelRatio > 1).catch((err: unknown) => {
+    console.warn("Google map unavailable, using OpenStreetMap instead:", err);
+    return null;
+  });
   return shared;
 }

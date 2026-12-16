@@ -16,19 +16,31 @@ interface Props {
 function RiskBar({ route }: { route: Route }) {
   const s = route.summary;
   const segments: [string, number][] = [
-    ["Low", s.low_miles], ["Moderate", s.moderate_miles], ["High", s.high_miles],
-    ["Severe", s.severe_miles], ["No Travel", s.no_travel_miles],
+    ["Low", s.low_miles],
+    ["Moderate", s.moderate_miles],
+    ["High", s.high_miles],
+    ["Severe", s.severe_miles],
+    ["No Travel", s.no_travel_miles],
   ];
   const total = s.total_miles || 1;
-  const breakdown = segments.filter(([, m]) => m > 0).map(([l, m]) => `${l} ${m.toFixed(0)} mi`).join(", ");
+  const breakdown = segments
+    .filter(([, m]) => m > 0)
+    .map(([l, m]) => `${l} ${m.toFixed(0)} mi`)
+    .join(", ");
   return (
     <div className="riskbar-wrap">
       <div className="riskbar" role="img" aria-label={`Risk breakdown by mileage: ${breakdown || "no data"}`}>
         {segments.map(([label, miles]) =>
           miles > 0 ? (
-            <span key={label} className="riskbar__seg"
-              style={{ width: `${(miles / total) * 100}%`, background: RISK_COLOR[label as keyof typeof RISK_COLOR] }}
-              title={`${label}: ${miles.toFixed(0)} mi`} />
+            <span
+              key={label}
+              className="riskbar__seg"
+              style={{
+                width: `${(miles / total) * 100}%`,
+                background: RISK_COLOR[label as keyof typeof RISK_COLOR],
+              }}
+              title={`${label}: ${miles.toFixed(0)} mi`}
+            />
           ) : null,
         )}
       </div>
@@ -50,7 +62,11 @@ function Stat({ label, value, sub }: { label: string; value: string; sub: string
 export function RouteList({ plan, selectedRoute, onSelect, onReview = onSelect, onEdit, query = "" }: Props) {
   const q = query.trim().toLowerCase();
   const routes = plan.routes.filter(
-    (r) => !q || r.label.toLowerCase().includes(q) || plan.origin.label.toLowerCase().includes(q) || plan.destination.label.toLowerCase().includes(q),
+    (r) =>
+      !q ||
+      r.label.toLowerCase().includes(q) ||
+      plan.origin.label.toLowerCase().includes(q) ||
+      plan.destination.label.toLowerCase().includes(q),
   );
 
   return (
@@ -66,7 +82,12 @@ export function RouteList({ plan, selectedRoute, onSelect, onReview = onSelect, 
             className={`decision-card${route.is_recommended ? " decision-card--highlight" : ""}${selected ? " is-selected" : ""}`}
           >
             <div className="decision-card__meta">
-              <span className="agent-label"><span aria-hidden><RouteIcon size={14}/></span> Route agent · just now</span>
+              <span className="agent-label">
+                <span aria-hidden>
+                  <RouteIcon size={14} />
+                </span>{" "}
+                Route agent · just now
+              </span>
               <span className="decision-card__due">
                 {route.is_recommended ? "Safest pick" : `Worst: ${s.worst_risk}`}
               </span>
@@ -77,15 +98,29 @@ export function RouteList({ plan, selectedRoute, onSelect, onReview = onSelect, 
             </h3>
 
             <div className="mini-stats">
-              <Stat label="ETA" value={new Date(eta).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })} sub={formatHours(s.travel_time_seconds)} />
-              <Stat label="Distance" value={`${s.total_miles.toFixed(0)} mi`} sub={`${route.checkpoints.length} checkpoints`} />
-              <Stat label="Severe" value={`${s.severe_miles.toFixed(0)} mi`} sub={`avg risk ${s.average_risk.toFixed(2)}`} />
+              <Stat
+                label="ETA"
+                value={new Date(eta).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
+                sub={formatHours(s.travel_time_seconds)}
+              />
+              <Stat
+                label="Distance"
+                value={`${s.total_miles.toFixed(0)} mi`}
+                sub={`${route.checkpoints.length} checkpoints`}
+              />
+              <Stat
+                label="Severe"
+                value={`${s.severe_miles.toFixed(0)} mi`}
+                sub={`avg risk ${s.average_risk.toFixed(2)}`}
+              />
             </div>
 
             <RiskBar route={route} />
 
             <p className="decision-card__note">
-              <span aria-hidden><Info size={12}/></span>{" "}
+              <span aria-hidden>
+                <Info size={12} />
+              </span>{" "}
               {s.no_travel_miles > 0
                 ? `${s.no_travel_miles.toFixed(0)} mi flagged No Travel for this load.`
                 : s.severe_miles > 0
@@ -95,11 +130,15 @@ export function RouteList({ plan, selectedRoute, onSelect, onReview = onSelect, 
 
             <div className="decision-card__actions">
               <span className="text-links">
-                <button type="button" onClick={() => onReview(route.index)}>Review</button>
+                <button type="button" onClick={() => onReview(route.index)}>
+                  Review
+                </button>
                 {onEdit && (
                   <>
                     <span aria-hidden>·</span>
-                    <button type="button" onClick={onEdit}>Edit</button>
+                    <button type="button" onClick={onEdit}>
+                      Edit
+                    </button>
                   </>
                 )}
               </span>

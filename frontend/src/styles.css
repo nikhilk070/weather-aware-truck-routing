@@ -13,8 +13,7 @@
   --orange-soft: #fff1e8;
   --radius: 14px;
   --shadow: 0 1px 2px rgba(17, 24, 39, 0.05), 0 8px 24px rgba(17, 24, 39, 0.06);
-  --shadow-lg:
-    0 2px 6px rgba(17, 24, 39, 0.06), 0 18px 44px rgba(17, 24, 39, 0.12);
+  --shadow-lg: 0 2px 6px rgba(17, 24, 39, 0.06), 0 18px 44px rgba(17, 24, 39, 0.12);
   font-synthesis: none;
 }
 * {
@@ -745,9 +744,7 @@ button {
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
     0 10px 28px rgba(17, 24, 39, 0.14);
 }
-@supports not (
-  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
-) {
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass,
   .map-filters,
   .hmap,
@@ -1047,11 +1044,7 @@ button {
   height: 6px;
   border-radius: 999px;
   outline: none;
-  background: linear-gradient(
-    90deg,
-    var(--orange) var(--fill, 0%),
-    #e2e6ea var(--fill, 0%)
-  );
+  background: linear-gradient(90deg, var(--orange) var(--fill, 0%), #e2e6ea var(--fill, 0%));
 }
 .hmap__slider input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -1637,24 +1630,62 @@ button {
     bottom: 350px;
   }
 }
-.app .stage{isolation:isolate}
-.app .left-panel>*,.app .detail>*{flex-shrink:0}
-.app .leaflet-control-attribution{max-width:210px}
-.app .kpi__sub{max-width:100%}
-.app .stage .leaflet-bottom.leaflet-right{bottom:125px}
-.app .hmap{width:min(380px,calc(100% - 70px))}
-@media(max-width:1150px){
-  .app .content{grid-auto-rows:max-content;align-content:start;display:flex;flex-direction:column}
-  .app .content>*{flex:none;width:100%;min-width:0}
-  .app .stage{height:715px}
+.app .stage {
+  isolation: isolate;
 }
-@media(max-width:640px){
- .app .stage .leaflet-bottom.leaflet-right{bottom:346px}
- .app .hmap{width:calc(100% - 16px)}
- .app .left-panel,.app .detail{padding:13px}
- .app .topbar__title{gap:6px}
- .app .topbar__title .btn{font-size:11px;padding-inline:8px}
- .app .decision-card{padding:11px}
+.app .left-panel > *,
+.app .detail > * {
+  flex-shrink: 0;
+}
+.app .leaflet-control-attribution {
+  max-width: 210px;
+}
+.app .kpi__sub {
+  max-width: 100%;
+}
+.app .stage .leaflet-bottom.leaflet-right {
+  bottom: 125px;
+}
+.app .hmap {
+  width: min(380px, calc(100% - 70px));
+}
+@media (max-width: 1150px) {
+  .app .content {
+    grid-auto-rows: max-content;
+    align-content: start;
+    display: flex;
+    flex-direction: column;
+  }
+  .app .content > * {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+  .app .stage {
+    height: 715px;
+  }
+}
+@media (max-width: 640px) {
+  .app .stage .leaflet-bottom.leaflet-right {
+    bottom: 346px;
+  }
+  .app .hmap {
+    width: calc(100% - 16px);
+  }
+  .app .left-panel,
+  .app .detail {
+    padding: 13px;
+  }
+  .app .topbar__title {
+    gap: 6px;
+  }
+  .app .topbar__title .btn {
+    font-size: 11px;
+    padding-inline: 8px;
+  }
+  .app .decision-card {
+    padding: 11px;
+  }
 }
 
 /* ---------- Responsive refinements ----------

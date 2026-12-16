@@ -11,11 +11,7 @@ import type { Checkpoint, Route } from "../types";
 export function RiskTimeline({ route }: { route: Route }) {
   const [hover, setHover] = useState<Checkpoint | null>(null);
   const cps = route.checkpoints;
-  const total = Math.max(
-    route.summary.total_miles,
-    cps[cps.length - 1]?.cumulative_miles ?? 0,
-    1,
-  );
+  const total = Math.max(route.summary.total_miles, cps[cps.length - 1]?.cumulative_miles ?? 0, 1);
   if (cps.length === 0) return null;
 
   return (
@@ -60,8 +56,7 @@ export function RiskTimeline({ route }: { route: Route }) {
       <p className="timeline__foot riskline__readout">
         {hover ? (
           <>
-            <b>{hover.risk}</b> · {hover.cumulative_miles.toFixed(0)} mi ·{" "}
-            {formatClock(hover.eta)} ·{" "}
+            <b>{hover.risk}</b> · {hover.cumulative_miles.toFixed(0)} mi · {formatClock(hover.eta)} ·{" "}
             {hover.weather.available
               ? `${hover.weather.wind_mph.toFixed(0)} mph wind · ${hover.weather.rain_in_per_hr.toFixed(2)} in/hr rain · ${hover.weather.snow_in_per_hr.toFixed(2)} in/hr snow`
               : "forecast unavailable"}

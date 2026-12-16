@@ -9,9 +9,7 @@ function haversineMi(a: [number, number], b: [number, number]): number {
   const [lat2, lng2] = b;
   const dLat = toRad(lat2 - lat1);
   const dLng = toRad(lng2 - lng1);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
   return 2 * EARTH_RADIUS_MI * Math.asin(Math.sqrt(h));
 }
 
@@ -33,9 +31,7 @@ export function buildColoredSegments(route: Route): ColoredSegment[] {
   const geom = route.geometry;
   const checkpoints = route.checkpoints;
   if (geom.length < 2 || checkpoints.length === 0) {
-    return geom.length >= 2
-      ? [{ positions: geom, color: colorForScore(route.summary.average_risk) }]
-      : [];
+    return geom.length >= 2 ? [{ positions: geom, color: colorForScore(route.summary.average_risk) }] : [];
   }
 
   // Cumulative distance at each vertex.
@@ -45,8 +41,9 @@ export function buildColoredSegments(route: Route): ColoredSegment[] {
   }
 
   // Scale geometry distances to the routing engine's road mileage.
-  const ratio = (route.summary.total_miles || cumulative[cumulative.length-1]) /
-    (cumulative[cumulative.length-1] || 1);
+  const ratio =
+    (route.summary.total_miles || cumulative[cumulative.length - 1]) /
+    (cumulative[cumulative.length - 1] || 1);
   // Colour each vertex by the nearest checkpoint (checkpoints are ordered).
   const cpMiles = checkpoints.map((c) => c.cumulative_miles);
   const colorAt = (dist: number): string => {
@@ -70,8 +67,8 @@ export function buildColoredSegments(route: Route): ColoredSegment[] {
     if (color === current.color) {
       current.positions.push(geom[i]);
     } else {
-      if(current.positions.length>1) segments.push(current);
-      current = { positions: [geom[i-1],geom[i]], color };
+      if (current.positions.length > 1) segments.push(current);
+      current = { positions: [geom[i - 1], geom[i]], color };
     }
   }
   segments.push(current);

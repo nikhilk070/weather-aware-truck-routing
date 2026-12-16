@@ -1991,8 +1991,18 @@
     white-space: normal;
   }
 }
-.review footer {position:sticky;bottom:-22px;background:white;padding-block:12px 20px;margin-bottom:-20px;box-shadow:0 -8px 12px #ffffffed}
-.compact .review footer{bottom:-16px;margin-bottom:-16px}
+.review footer {
+  position: sticky;
+  bottom: -22px;
+  background: white;
+  padding-block: 12px 20px;
+  margin-bottom: -20px;
+  box-shadow: 0 -8px 12px #ffffffed;
+}
+.compact .review footer {
+  bottom: -16px;
+  margin-bottom: -16px;
+}
 
 /* --- Show what the dispatcher needs now, the rest on request -------------
    .tidy is the interactive workspace (the replay keeps the full layout).

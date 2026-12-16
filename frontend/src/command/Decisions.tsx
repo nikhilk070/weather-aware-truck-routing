@@ -33,16 +33,14 @@ export function Decisions({
   /** Show every card in full (the replay); otherwise one card is open. */
   expandAll?: boolean;
 } & Actions) {
-  const [group, setGroup] = useState("All"),
-    [sort, setSort] = useState(false),
-    [chosen, choose] = useState<number | null>(null);
-  const inGroup = (g: string) =>
-    pending.filter((i) => g === "All" || cards[i].group === g);
+  const [group, setGroup] = useState("All");
+  const [sort, setSort] = useState(false);
+  const [chosen, choose] = useState<number | null>(null);
+  const inGroup = (g: string) => pending.filter((i) => g === "All" || cards[i].group === g);
   const visible = inGroup(group);
   if (sort) visible.reverse();
   // The card you opened stays open; once it is decided, the next one opens.
-  const shown =
-    chosen !== null && visible.includes(chosen) ? chosen : visible[0];
+  const shown = chosen !== null && visible.includes(chosen) ? chosen : visible[0];
   return (
     <section className="requests paper">
       <div className="line">
@@ -56,11 +54,7 @@ export function Decisions({
       <p>{128 + handled} handled overnight. These need your call.</p>
       <div className="tabs">
         {["All", "Urgent", "Money", "Drivers"].map((g) => (
-          <button
-            key={g}
-            aria-pressed={g === group}
-            onClick={() => setGroup(g)}
-          >
+          <button key={g} aria-pressed={g === group} onClick={() => setGroup(g)}>
             {g} {inGroup(g).length}
           </button>
         ))}
@@ -70,10 +64,7 @@ export function Decisions({
           <div className="finished">
             <Check />
             All caught up
-            <button
-              className="outline"
-              onClick={pending.length ? () => setGroup("All") : reset}
-            >
+            <button className="outline" onClick={pending.length ? () => setGroup("All") : reset}>
               {pending.length ? "See all" : "Reset demo"}
             </button>
           </div>
@@ -82,14 +73,7 @@ export function Decisions({
           const c = cards[i];
           const folded = !expandAll && i !== shown;
           return (
-            <article
-              className={
-                "choice" +
-                (i === 0 ? " priority" : "") +
-                (folded ? " folded" : "")
-              }
-              key={i}
-            >
+            <article className={"choice" + (i === 0 ? " priority" : "") + (folded ? " folded" : "")} key={i}>
               <div className="agent-row">
                 <i>
                   <c.icon />
@@ -103,11 +87,7 @@ export function Decisions({
               </div>
               {folded ? (
                 <h3>
-                  <button
-                    className="unfold"
-                    aria-expanded="false"
-                    onClick={() => choose(i)}
-                  >
+                  <button className="unfold" aria-expanded="false" onClick={() => choose(i)}>
                     {c.title}
                     <ChevronDown />
                   </button>
@@ -161,12 +141,7 @@ export function Review({
   const c = cards[id];
   const [draft, setDraft] = useState(prefs);
   return (
-    <aside
-      className="paper review"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Decision review"
-    >
+    <aside className="paper review" role="dialog" aria-modal="true" aria-label="Decision review">
       <div className="agent-row">
         <i>
           <c.icon />
@@ -191,9 +166,7 @@ export function Review({
                 <input
                   type="checkbox"
                   checked={draft.notify}
-                  onChange={(e) =>
-                    setDraft({ ...draft, notify: e.target.checked })
-                  }
+                  onChange={(e) => setDraft({ ...draft, notify: e.target.checked })}
                 />{" "}
                 Notify driver on approve
               </label>
@@ -201,9 +174,7 @@ export function Review({
                 <input
                   type="checkbox"
                   checked={draft.email}
-                  onChange={(e) =>
-                    setDraft({ ...draft, email: e.target.checked })
-                  }
+                  onChange={(e) => setDraft({ ...draft, email: e.target.checked })}
                 />{" "}
                 Email updated ETA to customer
               </label>
@@ -246,27 +217,15 @@ export function Review({
           <h4>Plan across 4 agents</h4>
           <div className="workflow">
             {tasks.map(([agent, action, detail], i) => {
-              const off =
-                i === 0 ? !prefs.notify : i === 1 ? !prefs.email : false;
+              const off = i === 0 ? !prefs.notify : i === 1 ? !prefs.email : false;
               const checked = (done || i === 2) && i !== 3 && !off;
               return (
-                <div
-                  className={
-                    checked ? "checked" : i === 3 || off ? "later" : ""
-                  }
-                  key={agent}
-                >
-                  <i>
-                    {checked ? <Check /> : i === 3 || off ? "•" : <Clock3 />}
-                  </i>
+                <div className={checked ? "checked" : i === 3 || off ? "later" : ""} key={agent}>
+                  <i>{checked ? <Check /> : i === 3 || off ? "•" : <Clock3 />}</i>
                   <small>{agent} agent</small>
                   <b>{action}</b>
                   <span>
-                    {off
-                      ? "Skipped by dispatcher"
-                      : checked || i === 3
-                        ? detail
-                        : "Runs when you approve"}
+                    {off ? "Skipped by dispatcher" : checked || i === 3 ? detail : "Runs when you approve"}
                   </span>
                 </div>
               );
@@ -274,8 +233,7 @@ export function Review({
           </div>
           <div className="explain">
             <Brain />
-            TxDOT posted the I-35 closure at 6:31 AM. Live traffic shows a 52
-            min queue at the detour.
+            TxDOT posted the I-35 closure at 6:31 AM. Live traffic shows a 52 min queue at the detour.
           </div>
         </>
       ) : (
@@ -315,18 +273,10 @@ export function Review({
             <button disabled={done} onClick={() => decide(id, false)}>
               Reject
             </button>
-            <button
-              disabled={done}
-              className="outline"
-              onClick={() => setEdit(true)}
-            >
+            <button disabled={done} className="outline" onClick={() => setEdit(true)}>
               Edit plan
             </button>
-            <button
-              className="black"
-              disabled={done}
-              onClick={() => decide(id, true)}
-            >
+            <button className="black" disabled={done} onClick={() => decide(id, true)}>
               <Check />
               {done ? "Approved" : c.action}
             </button>

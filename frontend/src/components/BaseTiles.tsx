@@ -1,16 +1,9 @@
 import type L from "leaflet";
 import { useEffect, useState, type ReactNode } from "react";
 import { TileLayer, useMap } from "react-leaflet";
-import {
-  fetchCopyright,
-  GOOGLE_TILES_KEY,
-  tileSession,
-  tileUrl,
-  type TileSession,
-} from "../lib/googleTiles";
+import { fetchCopyright, GOOGLE_TILES_KEY, tileSession, tileUrl, type TileSession } from "../lib/googleTiles";
 
-const OSM_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
 interface Props {
   /** The map's attribution control, where Google's credit must appear. */
@@ -21,9 +14,7 @@ interface Props {
 
 /** OpenStreetMap's public raster tiles. */
 export function OsmTiles() {
-  return (
-    <TileLayer attribution={OSM_ATTRIBUTION} url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
-  );
+  return <TileLayer attribution={OSM_ATTRIBUTION} url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />;
 }
 
 /**
@@ -33,9 +24,7 @@ export function OsmTiles() {
  * the two; without one the fallback shows at once.
  */
 export function BaseTiles({ attribution, fallback }: Props) {
-  const [tiles, setTiles] = useState<TileSession | null | undefined>(
-    GOOGLE_TILES_KEY ? undefined : null,
-  );
+  const [tiles, setTiles] = useState<TileSession | null | undefined>(GOOGLE_TILES_KEY ? undefined : null);
 
   useEffect(() => {
     let live = true;
@@ -58,17 +47,10 @@ export function BaseTiles({ attribution, fallback }: Props) {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-const escapeHtml = (text: string) =>
-  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** Keeps Google's data-provider credit in step with the area on screen. */
-function GoogleCopyright({
-  tiles,
-  control,
-}: {
-  tiles: TileSession;
-  control: L.Control.Attribution | null;
-}) {
+function GoogleCopyright({ tiles, control }: { tiles: TileSession; control: L.Control.Attribution | null }) {
   const map = useMap();
 
   useEffect(() => {

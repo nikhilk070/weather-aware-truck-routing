@@ -5,10 +5,7 @@ import { reverseGeocode } from "../api";
  * "Use my current location": asks the browser for the position and turns it
  * into a place name through the API's reverse geocoder.
  */
-export function useCurrentPlace(
-  onPlace: (label: string) => void,
-  onError: (message: string) => void,
-) {
+export function useCurrentPlace(onPlace: (label: string) => void, onError: (message: string) => void) {
   const [locating, setLocating] = useState(false);
 
   const locate = () => {

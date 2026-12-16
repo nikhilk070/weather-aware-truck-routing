@@ -49,25 +49,22 @@ function FitBounds({
   const map = useMap();
   useEffect(() => {
     if (!plan) return;
-    const route =
-      plan.routes.find((r) => r.index === selectedRoute) ?? plan.routes[0];
+    const route = plan.routes.find((r) => r.index === selectedRoute) ?? plan.routes[0];
     if (!route || route.geometry.length === 0) return;
-    const bounds = L.latLngBounds(
-      route.geometry.map(([lat, lng]) => [lat, lng]),
-    );
+    const bounds = L.latLngBounds(route.geometry.map(([lat, lng]) => [lat, lng]));
     const fit = () => {
       // Hidden container (e.g. print media hides the app): nothing to fit, and
       // a 0x0 map would make the heat canvas redraw at zero size and throw.
       const el = map.getContainer();
       if (!el.clientWidth || !el.clientHeight) return;
-      map.invalidateSize({animate:false});
+      map.invalidateSize({ animate: false });
       const narrow = window.innerWidth <= 640;
       map.fitBounds(bounds, {
-      paddingTopLeft: [40, 95],
-      paddingBottomRight: [40, narrow ? 350 : Math.min(272, map.getSize().y * 0.44)],
-      animate: false,
-      maxZoom:14,
-    });
+        paddingTopLeft: [40, 95],
+        paddingBottomRight: [40, narrow ? 350 : Math.min(272, map.getSize().y * 0.44)],
+        animate: false,
+        maxZoom: 14,
+      });
     };
     fit();
     const observer = new ResizeObserver(fit);
@@ -107,21 +104,14 @@ function CheckpointPopup({ cp }: { cp: Checkpoint }) {
     <Popup>
       <div className="cp-popup">
         <div className="cp-popup__head">
-          <span
-            className="cp-popup__risk"
-            style={{ background: RISK_COLOR[cp.risk] }}
-          >
+          <span className="cp-popup__risk" style={{ background: RISK_COLOR[cp.risk] }}>
             {cp.risk}
           </span>
           <span className="cp-popup__eta">{formatClock(cp.eta)}</span>
         </div>
-        <div className="cp-popup__miles">
-          {cp.cumulative_miles.toFixed(0)} mi from origin
-        </div>
+        <div className="cp-popup__miles">{cp.cumulative_miles.toFixed(0)} mi from origin</div>
         {!w.available ? (
-          <p className="cp-popup__nodata">
-            Forecast unavailable for this time.
-          </p>
+          <p className="cp-popup__nodata">Forecast unavailable for this time.</p>
         ) : (
           <ul className="cp-popup__wx">
             <li>
@@ -159,16 +149,8 @@ function SampleBasemap() {
     <ImageOverlay
       url={texas}
       bounds={[
-        [
-          L.CRS.EPSG3857.pointToLatLng(L.point(57 * 256, 102 * 256), 8)
-            .lat,
-          -99.84375,
-        ],
-        [
-          L.CRS.EPSG3857.pointToLatLng(L.point(61 * 256, 107 * 256), 8)
-            .lat,
-          -94.21875,
-        ],
+        [L.CRS.EPSG3857.pointToLatLng(L.point(57 * 256, 102 * 256), 8).lat, -99.84375],
+        [L.CRS.EPSG3857.pointToLatLng(L.point(61 * 256, 107 * 256), 8).lat, -94.21875],
       ]}
       attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · OpenFreeMap'
     />
@@ -193,16 +175,14 @@ export function MapView({
     [plan, selectedRoute],
   );
 
-  const coloredSegments = useMemo(
-    () => (selected ? buildColoredSegments(selected) : []),
-    [selected],
-  );
+  const coloredSegments = useMemo(() => (selected ? buildColoredSegments(selected) : []), [selected]);
 
   return (
     <div className="map-wrap">
       <MapContainer
         center={US_CENTER}
-        zoom={5} zoomSnap={0.25}
+        zoom={5}
+        zoomSnap={0.25}
         className="map"
         scrollWheelZoom
         preferCanvas
@@ -213,18 +193,10 @@ export function MapView({
         <ZoomControl position="bottomright" />
         {/* Google road map when available, for the sample and real plans alike;
             otherwise the design's Texas basemap (sample) or OpenStreetMap. */}
-        <BaseTiles
-          attribution={attribution}
-          fallback={demo ? <SampleBasemap /> : <OsmTiles />}
-        />
+        <BaseTiles attribution={attribution} fallback={demo ? <SampleBasemap /> : <OsmTiles />} />
 
         {plan && heatmapOn && (
-          <HeatmapLayer
-            heatmap={plan.heatmap}
-            metric={metric}
-            hour={forecastHour}
-            visible={heatmapOn}
-          />
+          <HeatmapLayer heatmap={plan.heatmap} metric={metric} hour={forecastHour} visible={heatmapOn} />
         )}
 
         {/* Non-selected routes: faint grey for context. */}
@@ -323,19 +295,11 @@ export function MapView({
           </>
         )}
 
-        <FitBounds
-          plan={plan}
-          selectedRoute={selectedRoute}
-          fitRequest={fitRequest}
-        />
+        <FitBounds plan={plan} selectedRoute={selectedRoute} fitRequest={fitRequest} />
         <RecenterTooltipsOnFontLoad />
       </MapContainer>
 
-      {demo && (
-        <div className="sample-warning">
-          Illustrative routes & weather · Not for navigation
-        </div>
-      )}
+      {demo && <div className="sample-warning">Illustrative routes & weather · Not for navigation</div>}
       {!plan && !loading && (
         <div className="map-empty">
           <div className="map-empty__card">
@@ -350,26 +314,16 @@ export function MapView({
               />
               <circle cx="9" cy="38" r="4.5" fill="#111111" />
               <path d="M31 15h6.4l3 5v6.5H31z" fill="#111111" />
-              <rect
-                x="26"
-                y="19.5"
-                width="5.5"
-                height="7"
-                rx="1"
-                fill="#d8dce2"
-              />
+              <rect x="26" y="19.5" width="5.5" height="7" rx="1" fill="#d8dce2" />
               <circle cx="32.5" cy="29.5" r="3.2" fill="#111111" />
               <circle cx="39" cy="29.5" r="3.2" fill="#111111" />
             </svg>
             <h3>No route planned yet</h3>
             <p>
-              Set the origin, destination, departure, and load on the left.
-              Weather is sampled along every route and the safest one is
-              recommended.
+              Set the origin, destination, departure, and load on the left. Weather is sampled along every
+              route and the safest one is recommended.
             </p>
-            <span className="map-empty__hint">
-              Sample trip from Fort Worth to Austin
-            </span>
+            <span className="map-empty__hint">Sample trip from Fort Worth to Austin</span>
           </div>
         </div>
       )}

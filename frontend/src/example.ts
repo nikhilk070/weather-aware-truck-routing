@@ -31,8 +31,7 @@ function sample(
     [destination.lat, destination.lng],
   ];
   const length = miles / (geometry.length - 1);
-  const byRisk = (level: number) =>
-    scores.slice(0, -1).filter((n) => n === level).length * length;
+  const byRisk = (level: number) => scores.slice(0, -1).filter((n) => n === level).length * length;
   return {
     index,
     label,
@@ -49,8 +48,7 @@ function sample(
       high_miles: byRisk(2),
       moderate_miles: byRisk(1),
       low_miles: byRisk(0),
-      average_risk:
-        scores.slice(0, -1).reduce((a, b) => a + b, 0) / (scores.length - 1),
+      average_risk: scores.slice(0, -1).reduce((a, b) => a + b, 0) / (scores.length - 1),
       worst_risk: RISK_ORDER[Math.max(...scores)],
       verdict: verdictFor(byRisk(4), byRisk(3), byRisk(2)),
     },
@@ -157,9 +155,7 @@ export const example: Plan = {
         (_, h) =>
           3.8 *
           Math.exp(
-            -3 *
-              ((lat - 31.6 - 0.55 * Math.sin(h / 6)) ** 2 +
-                (lng + 97.15 + 0.85 * Math.sin(h / 9)) ** 2),
+            -3 * ((lat - 31.6 - 0.55 * Math.sin(h / 6)) ** 2 + (lng + 97.15 + 0.85 * Math.sin(h / 9)) ** 2),
           ),
       );
       return {

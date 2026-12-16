@@ -21,8 +21,7 @@ export function DepartureOptimizer({ data, onChoose, disabled = false }: Props) 
   const now = data.options.find((o) => o.offset_hours === 0);
   const maxRisk = Math.max(0.5, ...data.options.map((o) => o.average_risk));
   const last = data.options[data.options.length - 1]?.offset_hours ?? 24;
-  const improves =
-    !!best && !!now && best.offset_hours !== 0 && best.average_risk < now.average_risk;
+  const improves = !!best && !!now && best.offset_hours !== 0 && best.average_risk < now.average_risk;
   const shown = hover ?? best;
 
   return (
@@ -33,9 +32,7 @@ export function DepartureOptimizer({ data, onChoose, disabled = false }: Props) 
           {improves ? (
             <>
               Leaving <b>+{best.offset_hours}h</b> ({formatClock(best.departure)}) is safer:{" "}
-              {best.severe_miles === 0
-                ? "no severe miles"
-                : `${best.severe_miles.toFixed(0)} severe mi`}{" "}
+              {best.severe_miles === 0 ? "no severe miles" : `${best.severe_miles.toFixed(0)} severe mi`}{" "}
               versus {now.severe_miles.toFixed(0)} now.
             </>
           ) : (
@@ -51,9 +48,7 @@ export function DepartureOptimizer({ data, onChoose, disabled = false }: Props) 
             <button
               key={o.offset_hours}
               type="button"
-              className={`optimizer__bar${isBest ? " is-best" : ""}${
-                o.offset_hours === 0 ? " is-now" : ""
-              }`}
+              className={`optimizer__bar${isBest ? " is-best" : ""}${o.offset_hours === 0 ? " is-now" : ""}`}
               disabled={disabled}
               onMouseEnter={() => setHover(o)}
               onFocus={() => setHover(o)}
@@ -79,9 +74,11 @@ export function DepartureOptimizer({ data, onChoose, disabled = false }: Props) 
 
       {shown && (
         <p className="optimizer__readout">
-          <b>{shown === best && !hover ? "Best · " : ""}+{shown.offset_hours}h</b>{" "}
-          {formatClock(shown.departure)} · {shown.verdict} · {shown.severe_miles.toFixed(0)} severe
-          mi · {shown.high_miles.toFixed(0)} high mi
+          <b>
+            {shown === best && !hover ? "Best · " : ""}+{shown.offset_hours}h
+          </b>{" "}
+          {formatClock(shown.departure)} · {shown.verdict} · {shown.severe_miles.toFixed(0)} severe mi ·{" "}
+          {shown.high_miles.toFixed(0)} high mi
         </p>
       )}
       <p className="timeline__foot">Select an hour to re-plan the trip at that departure.</p>

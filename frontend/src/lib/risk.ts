@@ -49,11 +49,7 @@ export function formatClock(iso: string): string {
  * (routing/domain/risk.py) so the offline sample plan carries the same field
  * the API returns.
  */
-export function verdictFor(
-  noTravelMiles: number,
-  severeMiles: number,
-  highMiles: number,
-): VerdictLabel {
+export function verdictFor(noTravelMiles: number, severeMiles: number, highMiles: number): VerdictLabel {
   if (noTravelMiles > 0) return "Do Not Travel";
   if (severeMiles > 0) return "Avoid";
   if (highMiles > 0) return "Caution";
