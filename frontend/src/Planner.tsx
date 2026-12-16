@@ -17,6 +17,7 @@ import {
   syncUrl,
   toPlanRequest,
   type TripInput,
+  type TripRequest,
 } from "./lib/trip";
 import type { Plan } from "./types";
 import { cityName } from "./lib/place";
@@ -32,9 +33,16 @@ interface PlannerProps {
   active: boolean;
   /** Trip decoded from a shared link; planned automatically on open. */
   initialTrip?: TripInput | null;
+  /** Trip searched on the Command map; planned when it arrives. */
+  requestedTrip?: TripRequest | null;
 }
 
-export default function Planner({ back, active, initialTrip = null }: PlannerProps) {
+export default function Planner({
+  back,
+  active,
+  initialTrip = null,
+  requestedTrip = null,
+}: PlannerProps) {
   const [trip, setTrip] = useState<TripInput>(() => initialTrip ?? defaultTrip());
   // The trip behind the plan on screen (the form may have been edited since).
   const [plannedTrip, setPlannedTrip] = useState<TripInput | null>(null);
@@ -108,6 +116,16 @@ export default function Planner({ back, active, initialTrip = null }: PlannerPro
     void handlePlan(initialTrip);
   }, [active, initialTrip, handlePlan]);
 
+  // A trip searched on the Command map: show it in the form and plan it.
+  const plannedRequest = useRef<number | null>(null);
+  useEffect(() => {
+    if (!active || !requestedTrip || plannedRequest.current === requestedTrip.id)
+      return;
+    plannedRequest.current = requestedTrip.id;
+    setTrip(requestedTrip.trip);
+    void handlePlan(requestedTrip.trip);
+  }, [active, requestedTrip, handlePlan]);
+
   // Stop any in-flight request when the planner unmounts. If that was the
   // shared-link plan, allow it to run again on a remount (React StrictMode
   // mounts, unmounts and remounts in development).
@@ -117,6 +135,7 @@ export default function Planner({ back, active, initialTrip = null }: PlannerPro
       abortRef.current.abort();
       abortRef.current = null;
       autoPlanned.current = false;
+      plannedRequest.current = null;
     },
     [],
   );

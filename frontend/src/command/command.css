@@ -2188,3 +2188,98 @@
     padding-inline: 8px !important;
   }
 }
+
+/* ---------- "Where to?" trip search on the fleet map ---------- */
+/* Bottom left, above the fleet summary: no truck sits there at any size,
+   and it opens upward like a ride app's sheet. It steps aside while the
+   fleet stats are open (hidden, not removed, so a half-typed trip stays). */
+.map-stage .trip-search {
+  position: absolute;
+  bottom: 50px;
+  left: 5px;
+  z-index: 4;
+  animation: appear 0.24s both;
+}
+.map-stage.stats-open .trip-search {
+  display: none;
+}
+.map-stage button.trip-search {
+  height: 44px;
+  padding: 0 16px 0 13px;
+  gap: 10px;
+  justify-content: start;
+  text-align: left;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.15;
+}
+.map-stage button.trip-search > svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2;
+  color: var(--hot);
+}
+.map-stage button.trip-search small {
+  font-size: 11px;
+  line-height: 1.2;
+}
+.map-stage form.trip-search {
+  width: min(330px, calc(100% - 10px));
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  border-radius: 18px;
+}
+.trip-search .line button {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--muted);
+}
+.trip-search .field input {
+  padding-block: 8px;
+  font-size: 13px;
+}
+.trip-search .field input[type="datetime-local"] {
+  padding-inline: 8px;
+  font-size: 12px;
+}
+.trip-search .field-row {
+  grid-template-columns: 1.45fr 1fr;
+  gap: 8px;
+}
+.trip-search__note {
+  margin: 0;
+  font-size: 12px;
+  color: #c2410c;
+}
+.map-stage .trip-search button.black {
+  width: 100%;
+  height: 42px;
+  gap: 8px;
+}
+.compact .map-stage .trip-search {
+  left: 0;
+}
+@container (width < 385px) {
+  .map-stage form.trip-search {
+    width: 100%;
+    padding: 12px;
+  }
+  .trip-search .field-row {
+    grid-template-columns: 1fr;
+  }
+}
+@container (height < 480px) {
+  .map-stage .trip-search {
+    bottom: 0;
+  }
+  .map-stage button.trip-search small {
+    display: none;
+  }
+  .map-stage button.trip-search {
+    height: 38px;
+  }
+}

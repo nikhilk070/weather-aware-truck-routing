@@ -25,7 +25,7 @@ import { Decisions, Review, type Prefs } from "./command/Decisions";
 import { MapStage } from "./command/Map";
 import { Truck } from "./command/Truck";
 import Planner from "./Planner";
-import { tripFromQuery } from "./lib/trip";
+import { tripFromQuery, type TripInput, type TripRequest } from "./lib/trip";
 import "./command/command.css";
 
 const nav = [
@@ -110,6 +110,12 @@ export default function App() {
     showInUrl("");
     setPlanOpened(true);
     setPlanner(true);
+  };
+  // The map's "Where to?" search hands its trip to the planner to plan.
+  const [tripRequest, setTripRequest] = useState<TripRequest | null>(null);
+  const planTrip = (trip: TripInput) => {
+    setTripRequest({ trip, id: Date.now() });
+    showPlan();
   };
   const reset = () => {
     close();
@@ -506,6 +512,7 @@ export default function App() {
           <Planner
             active={planner}
             initialTrip={sharedTrip}
+            requestedTrip={tripRequest}
             back={() => {
               setPlanner(false);
               showInUrl("#command");
@@ -641,6 +648,7 @@ export default function App() {
               handled={handled}
               notify={opts.notify}
               planner={showPlan}
+              onPlanTrip={planTrip}
               playing={play}
               intro={play && moment === 0}
             />

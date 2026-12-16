@@ -13,6 +13,8 @@ import {
   Truck,
 } from "lucide-react";
 import { fleet } from "./data";
+import { TripSearch } from "./TripSearch";
+import type { TripInput } from "../lib/trip";
 import driver from "../assets/marcus.webp";
 import avatar from "../assets/avatar.webp";
 type P = {
@@ -24,6 +26,7 @@ type P = {
   handled: number;
   notify: boolean;
   planner: () => void;
+  onPlanTrip: (trip: TripInput) => void;
   playing: boolean;
   intro: boolean;
 };
@@ -36,6 +39,7 @@ export function MapStage({
   handled,
   notify,
   planner,
+  onPlanTrip,
   playing,
   intro,
 }: P) {
@@ -296,6 +300,7 @@ export function MapStage({
           </div>
         )}
       </div>
+      {tidy && <TripSearch onPlan={onPlanTrip} />}
       <div className="map-zoom paper">
         <button
           aria-label="Zoom in"

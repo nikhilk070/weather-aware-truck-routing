@@ -1,9 +1,14 @@
 import { Route } from "lucide-react";
-import { useState, type FormEvent } from "react";
-import { reverseGeocode } from "../api";
-import type { TripInput } from "../lib/trip";
+import { type FormEvent } from "react";
+import {
+  departureLimits,
+  fromLocalInput,
+  toLocalInput,
+  type TripInput,
+} from "../lib/trip";
 import type { PlanRequest } from "../types";
 import { PlaceInput } from "./PlaceInput";
+import { useCurrentPlace } from "./useCurrentPlace";
 
 interface Props {
   trip: TripInput;
@@ -15,24 +20,7 @@ interface Props {
   onLocateError: (message: string) => void;
 }
 
-/** ISO instant -> value for <input type="datetime-local"> (local wall-clock time). */
-function toLocalInput(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return (
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
-    `T${pad(date.getHours())}:${pad(date.getMinutes())}`
-  );
-}
-
 const INTERVALS: PlanRequest["sample_interval_miles"][] = [10, 25, 50];
-/** The API only plans departures inside the weather forecast's range. */
-const DAY_MS = 86_400_000;
-const DEPARTURE_DAYS_AGO = 2;
-const DEPARTURE_DAYS_AHEAD = 10;
-const departureBound = (days: number) =>
-  toLocalInput(new Date(Date.now() + days * DAY_MS).toISOString());
 const shortPlace = (label: string) => label.split(",")[0];
 
 export function TripForm({
@@ -44,7 +32,12 @@ export function TripForm({
   onPickRecent,
   onLocateError,
 }: Props) {
-  const [locating, setLocating] = useState(false);
+  const { locating, locate: locateMe } = useCurrentPlace(
+    (origin) => onField({ origin }),
+    onLocateError,
+  );
+
+  const limits = departureLimits();
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -54,31 +47,6 @@ export function TripForm({
 
   const swap = () => {
     onField({ origin: trip.destination, destination: trip.origin });
-  };
-
-  const useMyLocation = () => {
-    if (!("geolocation" in navigator)) {
-      onLocateError("Location is not available in this browser.");
-      return;
-    }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const place = await reverseGeocode(pos.coords.latitude, pos.coords.longitude);
-          onField({ origin: place.label });
-        } catch {
-          onLocateError("Could not resolve your location. Type the origin instead.");
-        } finally {
-          setLocating(false);
-        }
-      },
-      () => {
-        setLocating(false);
-        onLocateError("Location permission was denied. Type the origin instead.");
-      },
-      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 },
-    );
   };
 
   return (
@@ -109,7 +77,7 @@ export function TripForm({
           value={trip.origin}
           onChange={(origin) => onField({ origin })}
           placeholder="City, State or address"
-          onLocate={useMyLocation}
+          onLocate={locateMe}
           locating={locating}
         />
 
@@ -146,12 +114,12 @@ export function TripForm({
         <input
           type="datetime-local"
           value={toLocalInput(trip.departure)}
-          min={departureBound(-DEPARTURE_DAYS_AGO)}
-          max={departureBound(DEPARTURE_DAYS_AHEAD)}
+          min={limits.min}
+          max={limits.max}
           onChange={(e) => {
             // Browsers emit "" for an incomplete value; keep the last valid one.
-            const date = new Date(e.target.value);
-            if (!Number.isNaN(date.getTime())) onField({ departure: date.toISOString() });
+            const departure = fromLocalInput(e.target.value);
+            if (departure) onField({ departure });
           }}
           required
         />

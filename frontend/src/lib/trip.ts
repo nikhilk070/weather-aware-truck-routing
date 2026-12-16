@@ -131,3 +131,42 @@ export function pushRecent(trip: TripInput): TripInput[] {
   }
   return next;
 }
+
+// ---- Departure field ---------------------------------------------------------
+
+/** The API only plans departures inside the weather forecast's range. */
+export const DEPARTURE_DAYS_AGO = 2;
+export const DEPARTURE_DAYS_AHEAD = 10;
+const DAY_MS = 86_400_000;
+
+/** ISO instant -> value for <input type="datetime-local"> (local wall-clock time). */
+export function toLocalInput(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return (
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+    `T${pad(date.getHours())}:${pad(date.getMinutes())}`
+  );
+}
+
+/** datetime-local value -> ISO instant; null while the value is incomplete. */
+export function fromLocalInput(value: string): string | null {
+  // Date parsing is lenient ("2026-06-" is accepted), so check the shape.
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value)) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+/** The departure input's min and max, as datetime-local values. */
+export function departureLimits(now = Date.now()): { min: string; max: string } {
+  const at = (days: number) => toLocalInput(new Date(now + days * DAY_MS).toISOString());
+  return { min: at(-DEPARTURE_DAYS_AGO), max: at(DEPARTURE_DAYS_AHEAD) };
+}
+
+/** A trip handed to the planner from elsewhere (the fleet map's search). */
+export interface TripRequest {
+  trip: TripInput;
+  /** New for every request, so planning the same trip twice still runs. */
+  id: number;
+}

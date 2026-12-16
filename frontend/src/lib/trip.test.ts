@@ -2,8 +2,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   defaultDeparture,
   defaultTrip,
+  departureLimits,
+  fromLocalInput,
   loadRecents,
   pushRecent,
+  toLocalInput,
   toPlanRequest,
   tripFromQuery,
   tripPath,
@@ -106,5 +109,27 @@ describe("recent trips", () => {
     expect(loadRecents()).toEqual([]);
     localStorage.setItem("watr.recents", JSON.stringify([{ origin: 1 }, trip]));
     expect(loadRecents()).toEqual([trip]);
+  });
+});
+
+describe("departure input helpers", () => {
+  it("round-trips an instant through the datetime-local format", () => {
+    const iso = new Date(2026, 5, 3, 7, 5).toISOString();
+    expect(toLocalInput(iso)).toBe("2026-06-03T07:05");
+    expect(fromLocalInput("2026-06-03T07:05")).toBe(iso);
+  });
+
+  it("rejects incomplete or invalid values", () => {
+    expect(toLocalInput("not a date")).toBe("");
+    expect(fromLocalInput("")).toBeNull();
+    expect(fromLocalInput("2026-06-")).toBeNull();
+  });
+
+  it("allows departures from two days ago to ten days ahead", () => {
+    const now = new Date(2026, 5, 10, 12, 0).getTime();
+    expect(departureLimits(now)).toEqual({
+      min: "2026-06-08T12:00",
+      max: "2026-06-20T12:00",
+    });
   });
 });
